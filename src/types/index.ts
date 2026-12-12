@@ -65,19 +65,20 @@ export interface Measurement {
   notes: string;
 }
 
-/** A prescribed accessory load from Progress/Accessory Working Weights.md */
+/** A prescribed accessory load from the "At a glance" table in Progress/Accessory Working Weights.md */
 export interface WorkingWeight {
-  /** The `###` group it sits under, e.g. "Barbell — Pulling" */
+  /** The group row it sits under, e.g. "Pulling" (from `| **— Pulling —** | | | |`) */
   group: string;
   exercise: string;
   weight: string;
   reps: string;
+  /** Status cell with the ✅ / ⚠️ marker stripped, e.g. "11/12 (4x8)" — often empty */
   basis: string;
-  /** Basis says ESTIMATE — never actually logged */
+  /** Marked ⚠️ — an estimate that's never been logged */
   estimate: boolean;
 }
 
-/** A logged accessory set from the "Log actuals here" table — replaces an ESTIMATE */
+/** A logged accessory set from the "Logged sets" table — replaces an estimate */
 export interface AccessoryActual {
   date: string;
   exercise: string;
@@ -85,12 +86,19 @@ export interface AccessoryActual {
   notes: string;
 }
 
-/** Current position in a DE speed wave (upper and lower run independently) */
-export interface WavePosition {
-  wave: string;
-  lastSession: string;
-  used: string;
-  next: string;
+/** One speed lift's 3-step DE wave, e.g. Speed Bench: 120 / 130 / 140 */
+export interface SpeedLift {
+  lift: string;
+  /** The max it's calculated from, e.g. "bench 235 (11/30)" */
+  basis: string;
+  steps: { label: string; weight: string }[];
+}
+
+/** The "Speed work (DE days)" section: the wave grid plus what the next sessions load */
+export interface SpeedWork {
+  lifts: SpeedLift[];
+  /** The "**Next up:**" line, wiki-links stripped */
+  nextUp: string;
 }
 
 /** A standing caution any AI programming a session should read */
@@ -127,7 +135,9 @@ export interface Dashboard {
   meals: MealDay[];
   measurements: Measurement[];
   workingWeights: WorkingWeight[];
-  waves: WavePosition[];
+  speedWork: SpeedWork;
+  /** The "**Right now:**" progression note, if any */
+  accessoryFocus: string;
   accessoryActuals: AccessoryActual[];
   cautions: StandingCaution[];
   incidents: Incident[];

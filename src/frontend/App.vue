@@ -29,7 +29,8 @@
 
       <AccessoryWeights
         :working-weights="dashboard.workingWeights"
-        :waves="dashboard.waves"
+        :speed-work="dashboard.speedWork"
+        :focus="dashboard.accessoryFocus"
         :actuals="dashboard.accessoryActuals" />
 
       <InjuryLog :cautions="dashboard.cautions" :incidents="dashboard.incidents" />

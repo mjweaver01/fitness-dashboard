@@ -29,7 +29,7 @@ export async function buildDashboard(read: (rel: string) => Promise<string>): Pr
 
   const { weights, milestones } = parseWeightLog(weightMd!);
   const { prs, history } = parsePrLog(prMd!);
-  const { workingWeights, waves, actuals } = parseAccessoryWeights(accessoryMd!);
+  const { workingWeights, speedWork, focus, actuals } = parseAccessoryWeights(accessoryMd!);
   const { cautions, incidents } = parseInjuryLog(injuryMd!);
 
   return {
@@ -41,7 +41,8 @@ export async function buildDashboard(read: (rel: string) => Promise<string>): Pr
     meals: parseMealLog(mealMd!),
     measurements: parseMeasurements(measurementMd!),
     workingWeights,
-    waves,
+    speedWork,
+    accessoryFocus: focus,
     accessoryActuals: actuals,
     cautions,
     incidents,

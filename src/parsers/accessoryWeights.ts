@@ -1,63 +1,102 @@
-import type { AccessoryActual, WavePosition, WorkingWeight } from '../types';
-import { plain, subsections, tableRow } from './markdown';
+import type { AccessoryActual, SpeedLift, SpeedWork, WorkingWeight } from '../types';
+import { plain, sections, tableRow } from './markdown';
+
+/** Body of the first `## ` section whose heading starts with `prefix` ('' when missing). */
+function sectionBody(md: string, prefix: string): string {
+  return sections(md).find(s => s.heading.startsWith(prefix))?.body ?? '';
+}
+
+/** `**Label:** text` anywhere in a section → text, markdown and wiki-links stripped. */
+function labelledLine(body: string, label: string): string {
+  const line = body.split('\n').find(l => l.trim().startsWith(`**${label}:**`));
+  if (!line) return '';
+  return plain(
+    line
+      .trim()
+      .slice(`**${label}:**`.length)
+      .replace(/\s*Full detail in \[\[[^\]]*\]\]\.?/g, '')
+      .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1'),
+  );
+}
 
 /**
- * Reads Progress/Accessory Working Weights.md — the prescribed load for every accessory,
- * where each DE speed wave currently sits, and the logged actuals behind the estimates.
+ * Reads Progress/Accessory Working Weights.md:
  *
- * Working-weight groups are `###` headings holding a 4-column table. They're matched on
- * their own shape rather than their parent `##` section: the vault currently files
- * "EZ Bar" and "Dumbbell / Bodyweight" under DE Wave Tracker instead of Current working
- * weights, and either nesting should parse the same.
+ * - `## At a glance` — one 4-column table (Exercise | Weight | Sets x Reps | Status). Group rows
+ *   look like `| **— Pulling —** | | | |`; status is ✅ (logged) or ⚠️ (estimate) plus optional detail.
+ * - `## Speed work` — a Step × lift grid (50 / 55 / 60%), a `*Based on*` row, and a `**Next up:**` line.
+ * - `## When to add weight` — an optional `**Right now:**` focus note.
+ * - `## Logged sets` — dated actuals (older vaults call it "Log actuals here").
  */
 export function parseAccessoryWeights(md: string): {
   workingWeights: WorkingWeight[];
-  waves: WavePosition[];
+  speedWork: SpeedWork;
+  focus: string;
   actuals: AccessoryActual[];
 } {
+  // --- Working weights ---
   const workingWeights: WorkingWeight[] = [];
-  const waves: WavePosition[] = [];
-  const actuals: AccessoryActual[] = [];
+  let group = '';
+  for (const line of sectionBody(md, 'At a glance').split('\n')) {
+    const cells = tableRow(line);
+    if (!cells || cells.length !== 4) continue;
+    const [exercise = '', weight = '', reps = '', status = ''] = cells;
+    if (!exercise || exercise === 'Exercise') continue;
 
-  for (const group of subsections(md)) {
-    const isWaveTable = group.heading.startsWith('Current position');
+    const groupRow = plain(exercise).match(/^—\s*(.+?)\s*—$/);
+    if (groupRow?.[1] && !weight && !reps) {
+      group = groupRow[1];
+      continue;
+    }
 
-    for (const line of group.body.split('\n')) {
-      const cells = tableRow(line);
-      if (!cells || cells.length !== 4) continue;
+    const estimate = /⚠|estimate/i.test(status);
+    workingWeights.push({
+      group,
+      exercise: plain(exercise),
+      weight: plain(weight),
+      reps: plain(reps),
+      basis: plain(status.replace(/[✅⚠️️]/g, '')),
+      estimate,
+    });
+  }
 
-      if (isWaveTable) {
-        const [wave = '', lastSession = '', used = '', next = ''] = cells;
-        if (wave && wave !== 'Wave') {
-          waves.push({ wave: plain(wave), lastSession: plain(lastSession), used: plain(used), next: plain(next) });
-        }
-        continue;
-      }
+  // --- Speed work grid ---
+  const speedBody = sectionBody(md, 'Speed work');
+  const lifts: SpeedLift[] = [];
+  for (const line of speedBody.split('\n')) {
+    const cells = tableRow(line);
+    if (!cells || cells.length < 2) continue;
+    const [first = '', ...rest] = cells;
+    const label = plain(first);
 
-      const [exercise = '', weight = '', reps = '', basis = ''] = cells;
-      if (!exercise || exercise === 'Exercise') continue;
-      workingWeights.push({
-        group: group.heading,
-        exercise: plain(exercise),
-        weight: plain(weight),
-        reps: plain(reps),
-        basis: plain(basis),
-        estimate: /ESTIMATE/i.test(basis),
+    if (label === 'Step') {
+      for (const name of rest) lifts.push({ lift: plain(name), basis: '', steps: [] });
+    } else if (/^based on$/i.test(label)) {
+      rest.forEach((cell, i) => {
+        const lift = lifts[i];
+        if (lift) lift.basis = plain(cell);
+      });
+    } else {
+      rest.forEach((cell, i) => {
+        lifts[i]?.steps.push({ label, weight: plain(cell) });
       });
     }
   }
+  const speedWork: SpeedWork = { lifts, nextUp: labelledLine(speedBody, 'Next up') };
 
-  // "## Log actuals here" — real numbers as they come in, no `###` group of its own
-  const logStart = md.indexOf('## Log actuals here');
-  if (logStart !== -1) {
-    for (const line of md.slice(logStart).split('\n')) {
-      const cells = tableRow(line);
-      if (!cells || cells.length !== 4 || cells[0] === 'Date') continue;
-      const [date = '', exercise = '', load = '', notes = ''] = cells;
-      if (date) actuals.push({ date: plain(date), exercise: plain(exercise), load: plain(load), notes: plain(notes) });
-    }
+  // --- Focus note ---
+  const focus = labelledLine(sectionBody(md, 'When to add weight'), 'Right now');
+
+  // --- Logged actuals ---
+  const actuals: AccessoryActual[] = [];
+  const logBody = sectionBody(md, 'Logged sets') || sectionBody(md, 'Log actuals here');
+  for (const line of logBody.split('\n')) {
+    const cells = tableRow(line);
+    if (!cells || cells.length !== 4 || cells[0] === 'Date') continue;
+    const [date = '', exercise = '', load = '', notes = ''] = cells;
+    if (date) actuals.push({ date: plain(date), exercise: plain(exercise), load: plain(load), notes: plain(notes) });
   }
-
   actuals.sort((a, b) => b.date.localeCompare(a.date)); // newest first
-  return { workingWeights, waves, actuals };
+
+  return { workingWeights, speedWork, focus, actuals };
 }

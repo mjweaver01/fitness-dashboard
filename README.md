@@ -13,8 +13,9 @@ the dashboard on refresh. No database, no sync.
 - **Training** — week-by-week heatmap (max effort → dynamic → light, `(Planned)` entries dimmed)
 - **PR history** — every logged main-lift PR, newest first (collapsed to the last 8)
 - **Measurements** — the tape log; empty until the vault's baseline row is filled in
-- **Accessory working weights** — prescribed load per accessory with ESTIMATE badges, the
-  DE speed-wave position for upper and lower, and the logged actuals behind them
+- **Accessory working weights** — the DE speed-wave grid (50 / 55 / 60% per lift) with what's
+  next, every accessory's weight grouped by job with estimate badges, the current progression
+  focus, and the logged sets behind them
 - **Injury & pain** — standing cautions to program around, plus the dated incident log
 - **Meals** — last 14 logged days with goals-met status
 
