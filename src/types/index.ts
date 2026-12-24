@@ -23,14 +23,34 @@ export type SessionType = 'ME' | 'DE' | 'accessory' | 'recovery' | 'rest';
 export interface PrEvent {
   lift: string;
   weight: number;
+  /** Set for rep maxes, e.g. "235 x3 (PR)" — singles leave it out */
+  reps?: number;
 }
+
+export interface SessionRow {
+  /** Raw markdown cells, one per table header */
+  cells: string[];
+  /** The exercise was struck out or marked ⛔ */
+  skipped: boolean;
+}
+
+/** One piece of a workout entry, in the order the log has it */
+export type SessionBlock =
+  | { kind: 'text'; text: string }
+  | { kind: 'table'; headers: string[]; rows: SessionRow[] };
 
 export interface Session {
   date: string;
+  /** Not done yet: after the last ✓'d entry, and not a rest day already past */
   planned: boolean;
   title: string;
   type: SessionType;
-  notes: string;
+  /** Session rating out of 10, when one was logged */
+  feel?: number;
+  /** Comment written after the rating, e.g. "front squats were hard" */
+  feelNote?: string;
+  /** Notes and exercise tables, as raw markdown */
+  blocks: SessionBlock[];
   /** Rows marked "(PR)" in the exercise table */
   prs: PrEvent[];
 }

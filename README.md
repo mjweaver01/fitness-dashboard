@@ -10,7 +10,9 @@ the dashboard on refresh. No database, no sync.
 - **KPI row** — current weight (+delta vs the June baseline) and the three main-lift PRs
 - **Weight** — trend line with logged-range whiskers, goal line (read from the Weight Log's `**Goal**` line), and a table view
 - **Current PRs** — bar comparison from the PR Log's standing table
-- **Training** — week-by-week heatmap (max effort → dynamic → light, `(Planned)` entries dimmed)
+- **Training** — week-by-week heatmap (max effort → dynamic → light, planned days dimmed); pick a day to open it
+- **Workouts** — one session at a time: sets, weights, PRs, skipped exercises, Feel and notes. Opens on the
+  latest finished workout; the buttons or ← / → step through the log, on into planned days
 - **PR history** — every logged main-lift PR, newest first (collapsed to the last 8)
 - **Measurements** — the tape log; empty until the vault's baseline row is filled in
 - **Accessory working weights** — the DE speed-wave grid (50 / 55 / 60% per lift) with what's
@@ -67,11 +69,12 @@ src/
 | `Progress/Measurements.md` | Measurements table |
 | `Progress/Accessory Working Weights.md` | Working weights, DE wave, logged actuals |
 | `Progress/Injury & Pain Log.md` | Standing cautions, incidents |
-| `Workouts/Workout Log.md` | Training heatmap |
+| `Workouts/Workout Log.md` | Training heatmap, workout viewer |
 | `Meals/Meal Log.md` | Meals table |
 
 `Fitness/Personal/` is gitignored in the vault and deliberately not read.
 
 Parsers depend on the vault's log conventions (see `skills/mike-fitness/SKILL.md`
-in the vault): workout headings `## YYYY-MM-DD [(Planned)] — Title`, `(PR)` markers
-in exercise rows, the Weight Log's single table, and rep maxes written as `255x3`.
+in the vault): workout headings `## YYYY-MM-DD — Title`, with ` ✓` once done (an
+entry after the last ✓ counts as planned), `(PR)` markers in exercise rows,
+the Weight Log's single table, and rep maxes written as `255x3`.

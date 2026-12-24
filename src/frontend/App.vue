@@ -20,7 +20,9 @@
         <PrBars :prs="dashboard.prs" />
       </section>
 
-      <TrainingHeatmap :sessions="dashboard.sessions" />
+      <TrainingHeatmap :sessions="dashboard.sessions" :selected="workoutDate" @select="openWorkout" />
+
+      <WorkoutViewer ref="viewer" v-model:date="workoutDate" :sessions="dashboard.sessions" />
 
       <section class="grid gap-6 lg:grid-cols-2">
         <PrHistory :history="dashboard.prHistory" />
@@ -46,6 +48,7 @@ import StatTile from './components/StatTile.vue';
 import WeightChart from './components/WeightChart.vue';
 import PrBars from './components/PrBars.vue';
 import TrainingHeatmap from './components/TrainingHeatmap.vue';
+import WorkoutViewer from './components/WorkoutViewer.vue';
 import MealTable from './components/MealTable.vue';
 import PrHistory from './components/PrHistory.vue';
 import MeasurementTable from './components/MeasurementTable.vue';
@@ -53,16 +56,19 @@ import AccessoryWeights from './components/AccessoryWeights.vue';
 import InjuryLog from './components/InjuryLog.vue';
 import { shortDate } from './format';
 import { loadDashboard } from './loadDashboard';
+import { latestWorkout } from './sessionType';
 
 export default {
   name: 'App',
   components: {
-    StatTile, WeightChart, PrBars, TrainingHeatmap, MealTable,
+    StatTile, WeightChart, PrBars, TrainingHeatmap, WorkoutViewer, MealTable,
     PrHistory, MeasurementTable, AccessoryWeights, InjuryLog,
   },
   data: () => ({
     dashboard: null as Dashboard | null,
     error: '',
+    /** Day open in the workout viewer */
+    workoutDate: '',
   }),
   computed: {
     latest() {
@@ -86,9 +92,21 @@ export default {
       return (this.dashboard?.prs ?? []).filter(pr => mains.includes(pr.lift));
     },
   },
+  methods: {
+    /** From the heatmap: open the day, and bring the viewer on screen if it isn't. */
+    openWorkout(date: string) {
+      this.workoutDate = date;
+      this.$nextTick(() => {
+        const viewer = this.$refs.viewer as InstanceType<typeof WorkoutViewer> | undefined;
+        viewer?.$el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    },
+  },
   async created() {
     try {
-      this.dashboard = await loadDashboard();
+      const dashboard = await loadDashboard();
+      this.workoutDate = latestWorkout(dashboard.sessions)?.date ?? '';
+      this.dashboard = dashboard;
     } catch (err) {
       this.error = err instanceof Error ? err.message : 'Failed to load dashboard';
     }

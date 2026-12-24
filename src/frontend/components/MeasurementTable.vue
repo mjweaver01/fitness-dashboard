@@ -1,7 +1,7 @@
 <template>
   <div class="card">
     <h2 class="font-semibold">Measurements</h2>
-    <p class="text-sm text-[var(--ink-2)]">Tape numbers — waist flat while chest and arm climb is the clean-bulk signal</p>
+    <p class="text-sm text-[var(--ink-2)]">Tape numbers — waist coming down while chest and arm hold means it's fat coming off</p>
 
     <p v-if="!measurements.length" class="mt-4 text-sm text-[var(--ink-muted)]">
       No measurements logged yet — the vault's Measurements table is still holding its blank baseline row.

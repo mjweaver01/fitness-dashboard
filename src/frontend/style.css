@@ -51,3 +51,17 @@ body {
   border-radius: 0.75rem;
   padding: 1.25rem;
 }
+
+/* Marks a "(PR)" set in the workout viewer */
+.pr-badge {
+  display: inline-block;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0 0.3rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 0.875rem;
+  letter-spacing: 0.025em;
+  vertical-align: 1px;
+  color: var(--good);
+}

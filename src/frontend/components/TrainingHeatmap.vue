@@ -1,9 +1,10 @@
 <template>
   <div class="card">
     <h2 class="font-semibold">Training</h2>
-    <p class="text-sm text-[var(--ink-2)]">Conjugate week by week — heavier work, more ink</p>
+    <p class="text-sm text-[var(--ink-2)]">Conjugate week by week — heavier work, more ink. Pick a day to open it below.</p>
 
-    <div class="mt-4 overflow-x-auto">
+    <!-- the padding leaves room for the selected day's ring -->
+    <div ref="scroller" class="mt-3 overflow-x-auto p-1">
       <div class="flex gap-1">
         <!-- day-of-week rail -->
         <div class="mr-1 grid grid-rows-7 gap-1 text-[10px] text-[var(--ink-muted)]">
@@ -14,15 +15,27 @@
         <div v-for="week in weeks" :key="week.monday" class="grid grid-rows-7 gap-1">
           <div v-for="cell in week.days" :key="cell.date"
             class="h-5 w-5 rounded-[4px]"
-            :class="cell.session ? 'cursor-pointer' : 'border border-[var(--grid)]'"
+            :class="[
+              cell.session ? 'cursor-pointer' : 'border border-[var(--grid)]',
+              cell.session && cell.date === selected && 'ring-2 ring-[var(--ink)] ring-offset-1 ring-offset-[var(--surface)]',
+            ]"
             :style="cellStyle(cell)"
-            tabindex="0"
+            :data-date="cell.date"
+            :role="cell.session ? 'button' : undefined"
+            :aria-label="cell.session ? `${shortDate(cell.date)}: ${cell.session.title}` : undefined"
+            :aria-pressed="cell.session ? cell.date === selected : undefined"
+            :tabindex="cell.session ? 0 : undefined"
+            @click="select(cell)"
+            @keydown.enter="select(cell)"
+            @keydown.space.prevent="select(cell)"
             @pointerenter="showTip(cell, $event)"
             @focus="showTip(cell, $event)"
             @pointerleave="hideTip"
             @blur="hideTip" />
           <span class="text-center text-[10px] text-[var(--ink-muted)]">{{ shortDate(week.monday) }}</span>
         </div>
+        <!-- keeps the last week's selection ring clear of the scroll edge -->
+        <span class="w-1 shrink-0" />
       </div>
     </div>
 
@@ -35,8 +48,8 @@
         <p class="text-xs whitespace-nowrap text-[var(--ink-2)]">
           {{ shortDate(hoveredCell.date) }}{{ hoveredCell.session.planned ? ' · planned' : '' }}
         </p>
-        <p v-for="pr in hoveredCell.session.prs" :key="pr.lift" class="text-xs font-medium whitespace-nowrap text-[var(--good)]">
-          PR — {{ pr.lift }} {{ pr.weight }}
+        <p v-for="pr in hoveredCell.session.prs" :key="`${pr.lift}-${load(pr)}`" class="text-xs font-medium whitespace-nowrap text-[var(--good)]">
+          PR — {{ pr.lift }} {{ load(pr) }}
         </p>
       </div>
     </Teleport>
@@ -54,7 +67,8 @@
 <script lang="ts">
 import type { PropType } from 'vue';
 import type { Session } from '../../types';
-import { shortDate } from '../format';
+import { load, shortDate } from '../format';
+import { typeColor } from '../sessionType';
 
 interface Cell {
   date: string;
@@ -69,18 +83,14 @@ export default {
   name: 'TrainingHeatmap',
   props: {
     sessions: { type: Array as PropType<Session[]>, required: true },
+    /** Day open in the workout viewer */
+    selected: { type: String, default: '' },
   },
+  emits: { select: (_date: string) => true },
   data: () => ({
     hoveredCell: null as Cell | null,
     tipStyle: { left: '0px', top: '0px', visibility: 'hidden' } as Record<string, string>,
     dayNames: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
-    typeColor: {
-      ME: 'var(--heat-me)',
-      DE: 'var(--heat-de)',
-      accessory: 'var(--heat-light)',
-      recovery: 'var(--heat-light)',
-      rest: 'var(--grid)',
-    } as const,
   }),
   computed: {
     byDate(): Map<string, Session> {
@@ -111,16 +121,37 @@ export default {
     },
     legend() {
       return [
-        { label: 'Max effort', style: { background: this.typeColor.ME } },
-        { label: 'Dynamic effort', style: { background: this.typeColor.DE } },
-        { label: 'Light / bands', style: { background: this.typeColor.accessory } },
-        { label: 'Rest', style: { background: this.typeColor.rest } },
-        { label: 'Planned', style: { background: this.typeColor.DE, opacity: '0.45' } },
+        { label: 'Max effort', style: { background: typeColor.ME } },
+        { label: 'Dynamic effort', style: { background: typeColor.DE } },
+        { label: 'Light / bands', style: { background: typeColor.accessory } },
+        { label: 'Rest', style: { background: typeColor.rest } },
+        { label: 'Planned', style: { background: typeColor.DE, opacity: '0.45' } },
       ];
     },
   },
+  watch: {
+    selected: 'revealSelected',
+  },
+  mounted() {
+    this.revealSelected();
+  },
   methods: {
     shortDate,
+    load,
+    select(cell: Cell) {
+      if (cell.session) this.$emit('select', cell.date);
+    },
+    /** Keep the open day in view on narrow screens — sideways only, the page stays put. */
+    revealSelected() {
+      const scroller = this.$refs.scroller as HTMLElement | undefined;
+      const cell = scroller?.querySelector(`[data-date="${this.selected}"]`);
+      if (!scroller || !cell) return;
+      const box = scroller.getBoundingClientRect();
+      const { left, right } = cell.getBoundingClientRect();
+      if (left < box.left || right > box.right) {
+        scroller.scrollLeft += (left + right) / 2 - (box.left + box.right) / 2;
+      }
+    },
     /** Anchor the tooltip above the hovered cell, nudged clear of the viewport edges. */
     showTip(cell: Cell, event: Event) {
       if (!cell.session) return;
@@ -148,7 +179,7 @@ export default {
     cellStyle(cell: Cell): Record<string, string> {
       if (!cell.session) return {};
       return {
-        background: this.typeColor[cell.session.type],
+        background: typeColor[cell.session.type],
         opacity: cell.session.planned ? '0.45' : '1',
       };
     },

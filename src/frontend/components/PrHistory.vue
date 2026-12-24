@@ -32,7 +32,7 @@
 <script lang="ts">
 import type { PropType } from 'vue';
 import type { PrHistoryEntry } from '../../types';
-import { shortDate } from '../format';
+import { load, shortDate } from '../format';
 
 export default {
   name: 'PrHistory',
@@ -47,10 +47,7 @@ export default {
   },
   methods: {
     shortDate,
-    /** Rep maxes keep their reps — "255x3" is not the same claim as "255" */
-    load(pr: PrHistoryEntry): string {
-      return pr.reps ? `${pr.weight} × ${pr.reps}` : `${pr.weight}`;
-    },
+    load,
   },
 };
 </script>
