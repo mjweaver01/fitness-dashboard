@@ -7,19 +7,18 @@ the dashboard on refresh. No database, no sync.
 
 ## Views
 
-- **KPI row** — current weight (+delta vs the June baseline) and the three main-lift PRs
-- **Weight** — trend line with logged-range whiskers, goal line (read from the Weight Log's `**Goal**` line), and a table view
-- **Current PRs** — bar comparison from the PR Log's standing table
-- **Training** — week-by-week heatmap (max effort → dynamic → light, planned days dimmed); pick a day to open it
-- **Workouts** — one session at a time: sets, weights, PRs, skipped exercises, Feel and notes. Opens on the
-  latest finished workout; the buttons or ← / → step through the log, on into planned days
-- **PR history** — every logged main-lift PR, newest first (collapsed to the last 8)
-- **Measurements** — the tape log; empty until the vault's baseline row is filled in
-- **Accessory working weights** — the DE speed-wave grid (50 / 55 / 60% per lift) with what's
-  next, every accessory's weight grouped by job with estimate badges, the current progression
-  focus, and the logged sets behind them
-- **Injury & pain** — standing cautions to program around, plus the dated incident log
-- **Meals** — last 14 logged days with goals-met status
+Four tabs, each with its own address (`#/today`, `#/workouts/2026-12-22`, …) so refresh, Back and
+bookmarks work. They sit at the bottom of the screen on phones and along the top elsewhere.
+
+- **Today** — the next planned workout with its sets and weights, the last finished one, and current
+  weight against the goal (the target comes from the Weight Log's `**Goal**` line)
+- **Workouts** — week-by-week heatmap (max effort → dynamic → light, planned days dimmed) and a viewer for
+  one session at a time: sets, weights, PRs, skipped exercises, Feel and notes. It opens on the latest
+  finished workout; pick a day, or step with the buttons or ← / →
+- **Strength** — the three main PRs, the other lifts grouped by type, the DE speed-wave grid with what's
+  next, accessory weights with estimate badges and the logged sets behind them, and PR history
+- **Body** — weight trend with logged-range whiskers and goal line, measurements, standing cautions and
+  incidents, and meals (last 14 logged days; folded away once nothing's been logged for two weeks)
 
 ## Run
 
@@ -57,19 +56,19 @@ src/
   endpoints/      # HTTP handlers
   parsers/        # markdown → typed data (weight, workouts, meals, profile PRs)
   types/          # shared FE/BE types
-  frontend/       # Vue 3 SPA (Options API, Tailwind)
+  frontend/       # Vue 3 SPA (Options API, Tailwind) — views/ has one file per tab, route.ts the addresses
 ```
 
 ## Vault files read
 
 | File | Feeds |
 |------|-------|
-| `Progress/Weight Log.md` | Weight chart, goal line, milestones, weight KPI |
-| `Progress/PR Log.md` | Current PRs bars, PR tiles, PR history |
+| `Progress/Weight Log.md` | Weight chart, goal line, milestones, weight on Today |
+| `Progress/PR Log.md` | Main PRs, other lifts, PR history |
 | `Progress/Measurements.md` | Measurements table |
 | `Progress/Accessory Working Weights.md` | Working weights, DE wave, logged actuals |
 | `Progress/Injury & Pain Log.md` | Standing cautions, incidents |
-| `Workouts/Workout Log.md` | Training heatmap, workout viewer |
+| `Workouts/Workout Log.md` | Today, training heatmap, workout viewer |
 | `Meals/Meal Log.md` | Meals table |
 
 `Fitness/Personal/` is gitignored in the vault and deliberately not read.

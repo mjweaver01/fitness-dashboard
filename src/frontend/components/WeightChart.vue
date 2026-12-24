@@ -1,9 +1,11 @@
 <template>
   <div class="card">
     <h2 class="font-semibold">Weight</h2>
-    <p class="text-sm text-[var(--ink-2)]">Progress toward {{ goal }} lbs</p>
+    <p v-if="lastPoint" class="text-sm text-[var(--ink-2)]">
+      {{ lastPoint.entry.weight }} lbs, {{ goalGap(lastPoint.entry.weight, goal).replace(/^At/, 'at') }}
+    </p>
 
-    <div class="relative mt-4">
+    <div ref="frame" class="relative mt-4">
       <svg :viewBox="`0 0 ${width} ${height}`" class="w-full" role="img" aria-label="Weight over time">
         <!-- gridlines + y ticks -->
         <g v-for="tick in yTicks" :key="tick">
@@ -55,16 +57,16 @@
       <div v-if="hovered" class="pointer-events-none absolute z-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 shadow-sm"
         :style="tooltipStyle">
         <p class="text-sm font-semibold">{{ hovered.entry.weight }} lbs</p>
-        <p class="text-xs text-[var(--ink-2)]">{{ hovered.entry.label }}</p>
+        <p class="text-xs text-[var(--ink-2)]">{{ entryDate(hovered.entry) }}</p>
         <p v-if="hovered.entry.notes" class="mt-1 max-w-56 text-xs text-[var(--ink-muted)]">
           {{ hovered.entry.notes }}
         </p>
       </div>
     </div>
 
-    <!-- table view: everything the tooltip shows, without hovering -->
+    <!-- everything the tooltip shows, without hovering -->
     <details class="mt-3">
-      <summary class="cursor-pointer text-xs text-[var(--ink-muted)]">View data</summary>
+      <summary class="cursor-pointer py-1 text-xs text-[var(--ink-muted)]">All weigh-ins</summary>
       <table class="mt-2 w-full text-left text-sm">
         <thead>
           <tr class="text-xs text-[var(--ink-2)]">
@@ -75,7 +77,7 @@
         </thead>
         <tbody>
           <tr v-for="entry in entries" :key="entry.date" class="border-t border-[var(--border)]">
-            <td class="py-1 pr-4 whitespace-nowrap">{{ entry.label }}</td>
+            <td class="py-1 pr-4 whitespace-nowrap">{{ entryDate(entry) }}</td>
             <td class="py-1 pr-4 tabular-nums">{{ entry.min !== undefined ? `${entry.min}–${entry.max}` : entry.weight }}</td>
             <td class="py-1 text-[var(--ink-2)]">{{ entry.notes }}</td>
           </tr>
@@ -88,6 +90,7 @@
 <script lang="ts">
 import type { PropType } from 'vue';
 import type { WeightEntry } from '../../types';
+import { dayLabel, goalGap } from '../format';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -98,8 +101,10 @@ export default {
     goal: { type: Number, required: true },
   },
   data: () => ({
+    /** Tracks the card's real width, so labels stay readable on phones */
     width: 640,
     height: 280,
+    observer: null as ResizeObserver | null,
     margin: { l: 40, r: 64, t: 16, b: 32 },
     hoverIndex: null as number | null,
   }),
@@ -146,12 +151,13 @@ export default {
       const [start, end] = [this.times[0], this.times[this.times.length - 1]];
       if (start === undefined || end === undefined) return [];
       const ticks = [];
+      const every = this.width < 480 ? 2 : 1;
       const cursor = new Date(start);
       cursor.setDate(1);
       cursor.setMonth(cursor.getMonth() + 1);
       while (cursor.getTime() <= end) {
         ticks.push({ x: this.x(cursor.getTime()), label: MONTH_NAMES[cursor.getMonth()] ?? '' });
-        cursor.setMonth(cursor.getMonth() + 1);
+        cursor.setMonth(cursor.getMonth() + every);
       }
       return ticks;
     },
@@ -165,7 +171,22 @@ export default {
       };
     },
   },
+  mounted() {
+    const frame = this.$refs.frame as HTMLElement;
+    this.observer = new ResizeObserver(() => {
+      if (frame.clientWidth) this.width = frame.clientWidth;
+    });
+    this.observer.observe(frame);
+  },
+  beforeUnmount() {
+    this.observer?.disconnect();
+  },
   methods: {
+    goalGap,
+    /** Exact days read like every other date; fuzzy ones keep the log's wording, "~Jan 2026" */
+    entryDate(entry: WeightEntry): string {
+      return entry.label === entry.date ? dayLabel(entry.date) : entry.label;
+    },
     x(time: number): number {
       const [start, end] = [this.times[0] ?? 0, this.times[this.times.length - 1] ?? 1];
       const span = end - start || 1;

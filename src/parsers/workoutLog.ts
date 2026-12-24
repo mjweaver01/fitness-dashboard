@@ -1,4 +1,5 @@
 import type { PrEvent, Session, SessionBlock, SessionRow, SessionType } from '../types';
+import { localToday } from '../shared/date';
 import { plain, sections, tableRow } from './markdown';
 
 function classify(title: string): SessionType {
@@ -68,13 +69,6 @@ function parseBlocks(body: string): SessionBlock[] {
     inParagraph = true;
   }
   return blocks;
-}
-
-/** Local calendar day as "YYYY-MM-DD" */
-function localToday(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 /**

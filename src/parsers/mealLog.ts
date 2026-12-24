@@ -1,5 +1,5 @@
 import type { MealDay } from '../types';
-import { sections, tableRow } from './markdown';
+import { plain, sections, tableRow } from './markdown';
 
 export function parseMealLog(md: string): MealDay[] {
   const meals: MealDay[] = [];
@@ -16,8 +16,8 @@ export function parseMealLog(md: string): MealDay[] {
     meals.push({
       date: heading,
       trainingDay: /\*\*Training day:\*\*\s*Yes/i.test(body),
-      calories: totals?.[2] || '—',
-      protein: totals?.[3] || '—',
+      calories: plain(totals?.[2] ?? '') || '—',
+      protein: plain(totals?.[3] ?? '') || '—',
       met: body.includes('✓') || /(goals?|targets?)[^.\n]*met/i.test(notes),
       notes,
     });

@@ -1,13 +1,13 @@
 <template>
   <div class="card">
-    <h2 class="font-semibold">Training</h2>
-    <p class="text-sm text-[var(--ink-2)]">Conjugate week by week — heavier work, more ink. Pick a day to open it below.</p>
+    <h2 class="font-semibold">Training days</h2>
+    <p class="text-sm text-[var(--ink-2)]">Pick a day to open it below</p>
 
     <!-- the padding leaves room for the selected day's ring -->
     <div ref="scroller" class="mt-3 overflow-x-auto p-1">
       <div class="flex gap-1">
         <!-- day-of-week rail -->
-        <div class="mr-1 grid grid-rows-7 gap-1 text-[10px] text-[var(--ink-muted)]">
+        <div class="mr-1 grid grid-rows-7 gap-1 self-start text-[10px] text-[var(--ink-muted)]">
           <span v-for="day in dayNames" :key="day" class="flex h-5 items-center">{{ day }}</span>
         </div>
 

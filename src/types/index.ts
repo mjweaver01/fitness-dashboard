@@ -61,6 +61,8 @@ export interface PrRecord {
   weight: number;
   /** Set when the PR is a rep max, e.g. "255x3" */
   reps?: number;
+  /** What the log adds after the number, e.g. "30°; triple 185x3" */
+  detail: string;
   date: string;
 }
 
@@ -68,8 +70,8 @@ export interface PrRecord {
 export interface PrHistoryEntry {
   date: string;
   lift: string;
-  weight: number;
-  reps?: number;
+  /** As logged, since one entry can hold two PRs: "225 / 210x3" */
+  load: string;
   notes: string;
 }
 

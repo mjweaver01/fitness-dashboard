@@ -1,6 +1,6 @@
 import type { Session, SessionType } from '../types';
 
-/** Heatmap ramp, shared with the workout viewer's type marker */
+/** Heatmap ramp, shared with the marker beside a session's type */
 export const typeColor: Record<SessionType, string> = {
   ME: 'var(--heat-me)',
   DE: 'var(--heat-de)',

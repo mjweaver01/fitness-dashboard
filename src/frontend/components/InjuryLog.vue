@@ -1,7 +1,7 @@
 <template>
   <div class="card">
     <h2 class="font-semibold">Injury &amp; pain</h2>
-    <p class="text-sm text-[var(--ink-2)]">Standing cautions to program around, plus the incident log</p>
+    <p class="text-sm text-[var(--ink-2)]">What to watch for, and what's happened</p>
 
     <div class="mt-4 space-y-3">
       <div v-for="caution in cautions" :key="caution.issue" class="rounded-lg border border-[var(--border)] p-3">
@@ -16,7 +16,7 @@
     <ul v-else class="mt-1 space-y-3">
       <li v-for="incident in incidents" :key="incident.date" class="border-t border-[var(--border)] pt-3">
         <p class="text-sm">
-          <span class="font-medium">{{ shortDate(incident.date) }}</span>
+          <span class="font-medium">{{ dayLabel(incident.date) }}</span>
           — {{ incident.what }}
         </p>
         <p class="mt-0.5 text-xs text-[var(--ink-2)]">{{ incident.context }}</p>
@@ -29,7 +29,7 @@
 <script lang="ts">
 import type { PropType } from 'vue';
 import type { Incident, StandingCaution } from '../../types';
-import { shortDate } from '../format';
+import { dayLabel } from '../format';
 
 export default {
   name: 'InjuryLog',
@@ -37,6 +37,6 @@ export default {
     cautions: { type: Array as PropType<StandingCaution[]>, required: true },
     incidents: { type: Array as PropType<Incident[]>, required: true },
   },
-  methods: { shortDate },
+  methods: { dayLabel },
 };
 </script>

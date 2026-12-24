@@ -1,13 +1,14 @@
 <template>
   <div class="card">
     <h2 class="font-semibold">Measurements</h2>
-    <p class="text-sm text-[var(--ink-2)]">Tape numbers — waist coming down while chest and arm hold means it's fat coming off</p>
+    <p class="text-sm text-[var(--ink-2)]">If your waist comes down while chest and arm hold, you're losing fat</p>
 
     <p v-if="!measurements.length" class="mt-4 text-sm text-[var(--ink-muted)]">
-      No measurements logged yet — the vault's Measurements table is still holding its blank baseline row.
+      No measurements yet
     </p>
 
-    <table v-else class="mt-4 w-full text-left text-sm">
+    <div v-else class="mt-4 overflow-x-auto">
+    <table class="w-full text-left text-sm">
       <thead>
         <tr class="text-xs text-[var(--ink-2)]">
           <th v-for="col in columns" :key="col.key" class="py-1.5 font-medium">{{ col.label }}</th>
@@ -15,20 +16,21 @@
       </thead>
       <tbody>
         <tr v-for="row in measurements" :key="row.date" class="border-t border-[var(--border)]">
-          <td class="py-1.5 pr-4 whitespace-nowrap">{{ shortDate(row.date) }}</td>
+          <td class="py-1.5 pr-4 whitespace-nowrap">{{ dayLabel(row.date) }}</td>
           <td v-for="col in columns.slice(1)" :key="col.key" class="py-1.5 pr-4 tabular-nums">
             {{ row[col.key] }}
           </td>
         </tr>
       </tbody>
     </table>
+    </div>
   </div>
 </template>
 
 <script lang="ts">
 import type { PropType } from 'vue';
 import type { Measurement } from '../../types';
-import { shortDate } from '../format';
+import { dayLabel } from '../format';
 
 export default {
   name: 'MeasurementTable',
@@ -46,6 +48,6 @@ export default {
       { key: 'thigh', label: 'Thigh' },
     ] as { key: keyof Measurement; label: string }[],
   }),
-  methods: { shortDate },
+  methods: { dayLabel },
 };
 </script>

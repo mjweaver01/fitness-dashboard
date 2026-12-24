@@ -65,3 +65,10 @@ body {
   vertical-align: 1px;
   color: var(--good);
 }
+
+.link {
+  color: var(--series);
+}
+.link:hover {
+  text-decoration: underline;
+}

@@ -1,115 +1,104 @@
 <template>
-  <main class="mx-auto max-w-5xl space-y-6 p-6">
-    <header>
-      <h1 class="text-2xl font-semibold">Fitness Dashboard</h1>
-      <p class="text-sm text-[var(--ink-2)]">Parsed live from the digi-twin vault — log as usual, refresh here</p>
-    </header>
+  <div class="flex flex-col">
+    <TabNav :current="route.tab" />
 
-    <p v-if="error" class="card text-sm">{{ error }}</p>
-    <p v-else-if="!dashboard" class="text-sm text-[var(--ink-muted)]">Loading…</p>
+    <!-- the bottom padding keeps the last card clear of the phone tab bar -->
+    <main class="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:p-6">
+      <h1 class="mb-4 text-2xl font-semibold">{{ title }}</h1>
 
-    <template v-else>
-      <!-- KPI row -->
-      <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile label="Current weight" :value="currentWeight" :delta="weightDelta" />
-        <StatTile v-for="pr in headlinePrs" :key="pr.lift" :label="pr.lift" :value="`${pr.weight} lbs`" :sub="pr.date" />
-      </section>
+      <p v-if="error" class="card text-sm">{{ error }}</p>
+      <p v-else-if="!dashboard" class="text-sm text-[var(--ink-muted)]">Loading…</p>
 
-      <section class="grid gap-6 lg:grid-cols-3">
-        <WeightChart class="lg:col-span-2" :entries="dashboard.weights" :goal="dashboard.goal" />
-        <PrBars :prs="dashboard.prs" />
-      </section>
-
-      <TrainingHeatmap :sessions="dashboard.sessions" :selected="workoutDate" @select="openWorkout" />
-
-      <WorkoutViewer ref="viewer" v-model:date="workoutDate" :sessions="dashboard.sessions" />
-
-      <section class="grid gap-6 lg:grid-cols-2">
-        <PrHistory :history="dashboard.prHistory" />
-        <MeasurementTable :measurements="dashboard.measurements" />
-      </section>
-
-      <AccessoryWeights
-        :working-weights="dashboard.workingWeights"
-        :speed-work="dashboard.speedWork"
-        :focus="dashboard.accessoryFocus"
-        :actuals="dashboard.accessoryActuals" />
-
-      <InjuryLog :cautions="dashboard.cautions" :incidents="dashboard.incidents" />
-
-      <MealTable :meals="dashboard.meals" />
-    </template>
-  </main>
+      <template v-else>
+        <TodayView v-if="route.tab === 'today'" :dashboard="dashboard" :today="today" />
+        <WorkoutsView v-else-if="route.tab === 'workouts'" :sessions="dashboard.sessions" :date="workoutDate"
+          @update:date="openWorkout" />
+        <StrengthView v-else-if="route.tab === 'strength'" :dashboard="dashboard" />
+        <BodyView v-else :dashboard="dashboard" :today="today" />
+      </template>
+    </main>
+  </div>
 </template>
 
 <script lang="ts">
-import type { Dashboard, PrRecord } from '../types';
-import StatTile from './components/StatTile.vue';
-import WeightChart from './components/WeightChart.vue';
-import PrBars from './components/PrBars.vue';
-import TrainingHeatmap from './components/TrainingHeatmap.vue';
-import WorkoutViewer from './components/WorkoutViewer.vue';
-import MealTable from './components/MealTable.vue';
-import PrHistory from './components/PrHistory.vue';
-import MeasurementTable from './components/MeasurementTable.vue';
-import AccessoryWeights from './components/AccessoryWeights.vue';
-import InjuryLog from './components/InjuryLog.vue';
-import { shortDate } from './format';
+import type { Dashboard } from '../types';
+import { localToday } from '../shared/date';
+import TabNav from './components/TabNav.vue';
 import { loadDashboard } from './loadDashboard';
+import { hashFor, parseHash, tabs } from './route';
 import { latestWorkout } from './sessionType';
+import BodyView from './views/BodyView.vue';
+import StrengthView from './views/StrengthView.vue';
+import TodayView from './views/TodayView.vue';
+import WorkoutsView from './views/WorkoutsView.vue';
+
+/** Coming back to a page older than this fetches the logs again */
+const STALE_MS = 5 * 60_000;
 
 export default {
   name: 'App',
-  components: {
-    StatTile, WeightChart, PrBars, TrainingHeatmap, WorkoutViewer, MealTable,
-    PrHistory, MeasurementTable, AccessoryWeights, InjuryLog,
-  },
+  components: { TabNav, TodayView, WorkoutsView, StrengthView, BodyView },
   data: () => ({
     dashboard: null as Dashboard | null,
     error: '',
-    /** Day open in the workout viewer */
-    workoutDate: '',
+    route: parseHash(window.location.hash),
+    today: localToday(),
+    loadedAt: 0,
   }),
   computed: {
-    latest() {
-      return this.dashboard?.weights[this.dashboard.weights.length - 1] ?? null;
+    title(): string {
+      return tabs.find(t => t.id === this.route.tab)!.label;
     },
-    /** First weigh-in after training restarted (June 2026 baseline) */
-    baseline() {
-      return this.dashboard?.weights.find(w => w.date >= '2026-06-01') ?? null;
-    },
-    currentWeight(): string {
-      return this.latest ? `${this.latest.weight} lbs` : '—';
-    },
-    weightDelta(): string {
-      if (!this.latest || !this.baseline || this.latest === this.baseline) return '';
-      const delta = this.latest.weight - this.baseline.weight;
-      return `${delta >= 0 ? '+' : ''}${delta} lbs since ${shortDate(this.baseline.date)}`;
-    },
-    /** The three main lifts, in the order the profile ranks them */
-    headlinePrs(): PrRecord[] {
-      const mains = ['Bench Press', 'Box Squat', 'Conventional Deadlift'];
-      return (this.dashboard?.prs ?? []).filter(pr => mains.includes(pr.lift));
+    /** The day in the address, or the latest workout when there's none (or no such day) */
+    workoutDate(): string {
+      const sessions = this.dashboard?.sessions ?? [];
+      const asked = sessions.find(s => s.date === this.route.date);
+      return (asked ?? latestWorkout(sessions))?.date ?? '';
     },
   },
-  methods: {
-    /** From the heatmap: open the day, and bring the viewer on screen if it isn't. */
-    openWorkout(date: string) {
-      this.workoutDate = date;
-      this.$nextTick(() => {
-        const viewer = this.$refs.viewer as InstanceType<typeof WorkoutViewer> | undefined;
-        viewer?.$el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      });
+  watch: {
+    title: {
+      immediate: true,
+      handler(title: string) {
+        document.title = `${title} · Fitness Dashboard`;
+      },
     },
   },
   async created() {
+    window.addEventListener('hashchange', this.onHashChange);
+    document.addEventListener('visibilitychange', this.onVisible);
     try {
-      const dashboard = await loadDashboard();
-      this.workoutDate = latestWorkout(dashboard.sessions)?.date ?? '';
-      this.dashboard = dashboard;
+      await this.load();
     } catch (err) {
       this.error = err instanceof Error ? err.message : 'Failed to load dashboard';
     }
+  },
+  beforeUnmount() {
+    window.removeEventListener('hashchange', this.onHashChange);
+    document.removeEventListener('visibilitychange', this.onVisible);
+  },
+  methods: {
+    async load() {
+      this.dashboard = await loadDashboard();
+      this.loadedAt = Date.now();
+      this.today = localToday();
+      this.error = '';
+    },
+    /** Phones keep the page open for days, so catch up when it's looked at again. */
+    onVisible() {
+      if (document.visibilityState !== 'visible' || Date.now() - this.loadedAt < STALE_MS) return;
+      this.load().catch(() => {}); // offline: keep showing what's there
+    },
+    onHashChange() {
+      const before = this.route.tab;
+      this.route = parseHash(window.location.hash);
+      if (this.route.tab !== before) this.$nextTick(() => window.scrollTo(0, 0));
+    },
+    /** Flipping days updates the address in place, so Back leaves the tab instead of replaying days. */
+    openWorkout(date: string) {
+      window.history.replaceState(null, '', hashFor('workouts', date));
+      this.route = { tab: 'workouts', date };
+    },
   },
 };
 </script>
