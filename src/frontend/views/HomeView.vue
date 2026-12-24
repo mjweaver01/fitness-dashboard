@@ -1,5 +1,5 @@
 <template>
-  <!-- Sized to fit a phone screen without scrolling. Every card is a link to its details. -->
+  <!-- The cards are sized so a phone's first screen holds them all and the start of the history. Each links to its details. -->
   <div class="grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-6">
     <section class="tile col-span-2 lg:col-span-4">
       <div class="flex items-baseline justify-between gap-3">
@@ -71,71 +71,32 @@
       <p v-else class="mt-1 text-sm text-[var(--ink-2)]">No PRs logged yet.</p>
     </section>
 
-    <section class="tile col-span-2 lg:col-span-6">
-      <div class="flex items-baseline justify-between gap-3">
-        <h2 class="label"><a :href="hashFor('workouts')" class="cover">This week</a></h2>
-        <p class="text-xs text-[var(--ink-2)] sm:text-sm">{{ weekSummary }}</p>
-      </div>
-
-      <ul class="mt-1.5 grid grid-cols-7 gap-1.5">
-        <li v-for="day in week" :key="day.date">
-          <component :is="day.session ? 'a' : 'span'" :href="day.session && hashFor('workouts', day.date)"
-            class="relative z-10 flex flex-col items-center gap-1 text-xs"
-            :class="day.date === today ? 'font-semibold' : 'text-[var(--ink-2)]'">
-            <span class="sr-only">{{ day.label }}</span>
-            <span aria-hidden="true">{{ day.letter }}</span>
-            <span aria-hidden="true" class="flex h-6 w-full sm:h-7 max-w-16 items-center justify-center rounded-md" :class="{
-              'bg-[var(--series)] font-semibold text-white': day.state === 'done',
-              'border border-dashed border-[var(--ink-muted)]': day.state === 'planned',
-              'bg-[var(--grid)]': day.state === 'rest',
-              'border border-[var(--grid)]': day.state === 'none',
-            }">{{ day.state === 'done' ? '✓' : '' }}</span>
-          </component>
-        </li>
-      </ul>
-
-      <p v-if="last" class="relative z-10 mt-2 border-t border-[var(--border)] pt-1.5">
-        <a :href="hashFor('workouts', last.date)" class="flex items-center justify-between gap-3">
-          <span class="min-w-0">
-            <span class="block text-xs text-[var(--ink-2)]">Last workout, {{ lastDay }}</span>
-            <span class="block truncate text-sm font-medium">{{ last.title }}</span>
-          </span>
-          <span v-if="last.feel !== undefined" class="shrink-0 text-xs text-[var(--ink-2)]">
-            Feel <strong class="text-base font-semibold text-[var(--ink)]">{{ last.feel }}</strong> / 10
-          </span>
-        </a>
-      </p>
-    </section>
+    <HistorySection class="col-span-2 lg:col-span-6" :dashboard="dashboard" :today="today" :section="section"
+      @update:section="$emit('update:section', $event)" />
   </div>
 </template>
 
 <script lang="ts">
 import type { PropType } from 'vue';
-import { addDays, daysBetween } from '../../shared/date';
+import { addDays } from '../../shared/date';
 import type { Dashboard, PrHistoryEntry, PrRecord, Session, WeightEntry } from '../../types';
+import HistorySection from '../components/HistorySection.vue';
 import WeightTrend from '../components/WeightTrend.vue';
 import { dayLabel, goalGap, load, relativeDate, times, weekdayDate, weightChange } from '../format';
 import { exerciseNames, mainLifts, targets, type Target } from '../lifts';
-import { hashFor } from '../route';
-import { latestWorkout } from '../sessionType';
-
-interface WeekDay {
-  date: string;
-  letter: string;
-  session?: Session;
-  state: 'done' | 'planned' | 'rest' | 'none';
-  /** For screen readers: "Tue, Dec 22: done, ME Lower (Paused Squat)" */
-  label: string;
-}
+import { hashFor, type HistoryId } from '../route';
 
 export default {
   name: 'HomeView',
-  components: { WeightTrend },
+  components: { HistorySection, WeightTrend },
   props: {
     dashboard: { type: Object as PropType<Dashboard>, required: true },
     /** ISO day, passed in so a page left open overnight moves on */
     today: { type: String, required: true },
+    /** The history that's open */
+    section: { type: String as PropType<HistoryId>, required: true },
   },
+  emits: { 'update:section': (_section: HistoryId) => true },
   computed: {
     yesterday(): string {
       return addDays(this.today, -1);
@@ -165,13 +126,6 @@ export default {
     nextRest(): Session | undefined {
       return this.planned.find(s => s.date > this.today);
     },
-    last(): Session | undefined {
-      return latestWorkout(this.dashboard.sessions);
-    },
-    lastDay(): string {
-      const { date } = this.last!;
-      return ['today', 'yesterday'][daysBetween(date, this.today)] ?? weekdayDate(date);
-    },
     weight(): WeightEntry | undefined {
       return this.dashboard.weights[this.dashboard.weights.length - 1];
     },
@@ -188,24 +142,6 @@ export default {
     prLink(): string {
       const date = this.latestPr?.date;
       return this.dashboard.sessions.some(s => s.date === date) ? hashFor('workouts', date) : hashFor('strength');
-    },
-    /** Monday to Sunday, like the heatmap */
-    week(): WeekDay[] {
-      const monday = addDays(this.today, -((new Date(`${this.today}T12:00:00`).getDay() + 6) % 7));
-      const words = { done: 'done', planned: 'planned', rest: 'rest day', none: 'nothing logged' };
-      return [...'MTWTFSS'].map((letter, i) => {
-        const date = addDays(monday, i);
-        const session = this.dashboard.sessions.find(s => s.date === date);
-        const state = !session ? 'none' : session.type === 'rest' ? 'rest' : session.planned ? 'planned' : 'done';
-        const title = session && session.type !== 'rest' ? `, ${session.title}` : '';
-        return { date, letter, session, state, label: `${weekdayDate(date)}: ${words[state]}${title}` };
-      });
-    },
-    weekSummary(): string {
-      const done = this.week.filter(d => d.state === 'done').length;
-      const left = this.week.filter(d => d.state === 'planned' && d.date >= this.today).length;
-      const count = done === 1 ? '1 workout done' : `${done || 'No'} workouts done`;
-      return left ? `${count}, ${left} planned` : count;
     },
   },
   methods: { dayLabel, goalGap, hashFor, load, relativeDate, times, weekdayDate },

@@ -1,7 +1,7 @@
 import type { PrRecord, Session } from '../types';
 import { times } from './format';
 
-const MAINS = [
+export const MAINS = [
   { label: 'Bench', lift: 'Bench Press' },
   { label: 'Box squat', lift: 'Box Squat' },
   { label: 'Deadlift', lift: 'Conventional Deadlift' },
