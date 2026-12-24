@@ -1,20 +1,22 @@
 <template>
   <div class="card">
-    <h2 class="font-semibold">Training days</h2>
-    <p class="text-sm text-[var(--ink-2)]">Pick a day to open it below</p>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+      <h2 class="font-semibold">Training days</h2>
+      <p class="text-xs text-[var(--ink-2)] sm:text-sm">{{ hint }}</p>
+    </div>
 
     <!-- the padding leaves room for the selected day's ring -->
-    <div ref="scroller" class="mt-3 overflow-x-auto p-1">
-      <div class="flex gap-1">
-        <!-- day-of-week rail -->
-        <div class="mr-1 grid grid-rows-7 gap-1 self-start text-[10px] text-[var(--ink-muted)]">
-          <span v-for="day in dayNames" :key="day" class="flex h-5 items-center">{{ day }}</span>
+    <div ref="scroller" class="mt-2 overflow-x-auto p-1">
+      <div class="flex w-max gap-1">
+        <!-- day-of-week rail, in place while the weeks slide under it -->
+        <div class="sticky -left-1 z-10 -ml-1 grid grid-rows-7 gap-1 self-start bg-[var(--surface)] pr-1 pl-1 text-[10px] text-[var(--ink-muted)]">
+          <span v-for="(day, i) in dayNames" :key="i" class="flex h-6 items-center">{{ day }}</span>
         </div>
 
         <!-- one column per week -->
         <div v-for="week in weeks" :key="week.monday" class="grid grid-rows-7 gap-1">
           <div v-for="cell in week.days" :key="cell.date"
-            class="h-5 w-5 rounded-[4px]"
+            class="h-6 w-6 rounded-[4px]"
             :class="[
               cell.session ? 'cursor-pointer' : 'border border-[var(--grid)]',
               cell.session && cell.date === selected && 'ring-2 ring-[var(--ink)] ring-offset-1 ring-offset-[var(--surface)]',
@@ -32,7 +34,7 @@
             @focus="showTip(cell, $event)"
             @pointerleave="hideTip"
             @blur="hideTip" />
-          <span class="text-center text-[10px] text-[var(--ink-muted)]">{{ shortDate(week.monday) }}</span>
+          <span class="h-4 w-0 text-[10px] whitespace-nowrap text-[var(--ink-muted)]">{{ week.month }}</span>
         </div>
         <!-- keeps the last week's selection ring clear of the scroll edge -->
         <span class="w-1 shrink-0" />
@@ -55,7 +57,7 @@
     </Teleport>
 
     <!-- legend: identity never rides on color alone -->
-    <div class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ink-2)]">
+    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ink-2)]">
       <span v-for="item in legend" :key="item.label" class="flex items-center gap-1.5">
         <span class="h-3 w-3 rounded-[3px]" :style="item.style" />
         {{ item.label }}
@@ -85,6 +87,8 @@ export default {
     sessions: { type: Array as PropType<Session[]>, required: true },
     /** Day open in the workout viewer */
     selected: { type: String, default: '' },
+    /** What picking a day does */
+    hint: { type: String, required: true },
   },
   emits: { select: (_date: string) => true },
   data: () => ({
@@ -96,7 +100,7 @@ export default {
     byDate(): Map<string, Session> {
       return new Map(this.sessions.map(s => [s.date, s]));
     },
-    weeks(): { monday: string; days: Cell[] }[] {
+    weeks(): { monday: string; month: string; days: Cell[] }[] {
       const first = this.sessions[0];
       const last = this.sessions[this.sessions.length - 1];
       if (!first || !last) return [];
@@ -106,7 +110,7 @@ export default {
       cursor.setDate(cursor.getDate() - ((cursor.getDay() + 6) % 7));
       const end = toDate(last.date);
 
-      const weeks = [];
+      const weeks: { monday: string; month: string; days: Cell[] }[] = [];
       while (cursor <= end) {
         const days: Cell[] = [];
         const monday = toIso(cursor);
@@ -115,7 +119,9 @@ export default {
           days.push({ date, session: this.byDate.get(date) ?? null });
           cursor.setDate(cursor.getDate() + 1);
         }
-        weeks.push({ monday, days });
+        // Like GitHub's chart: a month is named once, under the week it starts in
+        const named = days.find(d => d.date.endsWith('-01'))?.date ?? (weeks.length ? '' : monday);
+        weeks.push({ monday, month: shortDate(named).split(' ')[0]!, days });
       }
       return weeks;
     },
@@ -141,11 +147,13 @@ export default {
     select(cell: Cell) {
       if (cell.session) this.$emit('select', cell.date);
     },
-    /** Keep the open day in view on narrow screens — sideways only, the page stays put. */
+    /** Keep the open day in view on narrow screens, or the newest week with none open. Sideways only. */
     revealSelected() {
       const scroller = this.$refs.scroller as HTMLElement | undefined;
-      const cell = scroller?.querySelector(`[data-date="${this.selected}"]`);
-      if (!scroller || !cell) return;
+      if (!scroller) return;
+      if (!this.selected) scroller.scrollLeft = scroller.scrollWidth;
+      const cell = scroller.querySelector(`[data-date="${this.selected}"]`);
+      if (!cell) return;
       const box = scroller.getBoundingClientRect();
       const { left, right } = cell.getBoundingClientRect();
       if (left < box.left || right > box.right) {

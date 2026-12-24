@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col">
-    <TabNav :current="route.tab" @home="toTop" />
+    <TabNav :current="route.tab" />
 
     <!-- the bottom padding keeps the last card clear of the phone tab bar -->
     <main class="mx-auto w-full max-w-5xl px-4 pt-2.5 pb-[calc(4rem+env(safe-area-inset-bottom))] sm:p-6">
@@ -11,8 +11,7 @@
       <p v-else-if="!dashboard" class="text-sm text-[var(--ink-muted)]">Loading…</p>
 
       <template v-else>
-        <HomeView v-if="route.tab === 'home'" :dashboard="dashboard" :today="today" :section="route.history"
-          @update:section="openHistory" />
+        <HomeView v-if="route.tab === 'home'" :dashboard="dashboard" :today="today" />
         <WorkoutsView v-else-if="route.tab === 'workouts'" :sessions="dashboard.sessions" :date="workoutDate"
           @update:date="openWorkout" />
         <StrengthView v-else-if="route.tab === 'strength'" :dashboard="dashboard" />
@@ -27,7 +26,7 @@ import type { Dashboard } from '../types';
 import { localToday } from '../shared/date';
 import TabNav from './components/TabNav.vue';
 import { loadDashboard } from './loadDashboard';
-import { hashFor, parseHash, tabs, type HistoryId } from './route';
+import { hashFor, parseHash, tabs } from './route';
 import { latestWorkout } from './sessionType';
 import BodyView from './views/BodyView.vue';
 import HomeView from './views/HomeView.vue';
@@ -36,9 +35,6 @@ import WorkoutsView from './views/WorkoutsView.vue';
 
 /** Coming back to a page older than this fetches the logs again */
 const STALE_MS = 5 * 60_000;
-
-/** How far down each visited page was, by the key kept in its history entry */
-const scrolled = new Map<number, number>();
 
 export default {
   name: 'App',
@@ -49,8 +45,6 @@ export default {
     route: parseHash(window.location.hash),
     today: localToday(),
     loadedAt: 0,
-    /** Key of the history entry on screen */
-    entry: 0,
   }),
   computed: {
     title(): string {
@@ -72,9 +66,6 @@ export default {
     },
   },
   async created() {
-    // Pages are drawn after the address changes, too late for the browser's own scroll restoring
-    window.history.scrollRestoration = 'manual';
-    this.markEntry();
     window.addEventListener('hashchange', this.onHashChange);
     document.addEventListener('visibilitychange', this.onVisible);
     try {
@@ -101,35 +92,18 @@ export default {
     },
     onHashChange() {
       const before = this.route.tab;
-      scrolled.set(this.entry, window.scrollY);
-      this.markEntry();
       this.route = parseHash(window.location.hash);
       if (this.route.tab === before) return;
       this.$nextTick(() => {
-        // Back and Forward return to where that page was left
-        const top = scrolled.get(this.entry);
-        window.scrollTo(0, top ?? 0);
+        window.scrollTo(0, 0);
         // A link to one day, like Home's next workout, lands on that day rather than the heatmap above it
-        if (top === undefined && this.route.date) document.getElementById('workout')?.scrollIntoView();
+        if (this.route.date) document.getElementById('workout')?.scrollIntoView();
       });
-    },
-    /** A new page has no key yet; one reached by Back or Forward still has its own. */
-    markEntry() {
-      this.entry = window.history.state?.key ?? Date.now();
-      window.history.replaceState({ key: this.entry }, '');
-    },
-    toTop() {
-      window.scrollTo(0, 0);
-    },
-    /** Like flipping days: the address follows, without a step for Back to undo. */
-    openHistory(history: HistoryId) {
-      window.history.replaceState(window.history.state, '', hashFor('home', history));
-      this.route = { tab: 'home', history };
     },
     /** Flipping days updates the address in place, so Back leaves the tab instead of replaying days. */
     openWorkout(date: string) {
-      window.history.replaceState(window.history.state, '', hashFor('workouts', date));
-      this.route = { ...this.route, tab: 'workouts', date };
+      window.history.replaceState(null, '', hashFor('workouts', date));
+      this.route = { tab: 'workouts', date };
     },
   },
 };

@@ -3,10 +3,6 @@ import { daysBetween, localToday } from '../shared/date';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTHS_LONG = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
 
 /** "2026-07-02" → "Jul 2" (dates are local, no timezone math needed) */
 export function shortDate(iso: string): string {
@@ -26,19 +22,6 @@ export function dayLabel(iso: string): string {
 export function weekdayDate(iso: string): string {
   const day = new Date(`${iso}T12:00:00`);
   return Number.isNaN(day.getTime()) ? iso : `${DAYS[day.getDay()]}, ${dayLabel(iso)}`;
-}
-
-/** "2026-12-22" → "Tue 22", under a month's heading */
-export function dayInMonth(iso: string): string {
-  return `${DAYS[new Date(`${iso}T12:00:00`).getDay()]} ${Number(iso.slice(8))}`;
-}
-
-/** "2026-12" → "December 2026", or "Dec" (with the year when it isn't this one: "Dec 2026") */
-export function monthLabel(month: string, form: 'long' | 'short', today = localToday()): string {
-  const [year = '', m] = month.split('-');
-  if (form === 'long') return `${MONTHS_LONG[Number(m) - 1]} ${year}`;
-  const short = MONTHS[Number(m) - 1] ?? month;
-  return year === today.slice(0, 4) ? short : `${short} ${year}`;
 }
 
 /** "Today · Thu, Dec 24" for the days around now; otherwise just the date */

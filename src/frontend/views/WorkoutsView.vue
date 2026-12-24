@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-4 sm:space-y-6">
-    <TrainingHeatmap :sessions="sessions" :selected="date" @select="pick" />
+    <TrainingHeatmap :sessions="sessions" :selected="date" hint="Pick a day to open it below" @select="pick" />
     <WorkoutViewer ref="viewer" :sessions="sessions" :date="date" @update:date="$emit('update:date', $event)" />
   </div>
 </template>

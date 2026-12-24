@@ -7,7 +7,6 @@
       <ul class="grid w-full grid-cols-4 sm:flex sm:w-auto sm:gap-1">
         <li v-for="tab in tabs" :key="tab.id">
           <a :href="hashFor(tab.id)" :aria-current="tab.id === current ? 'page' : undefined"
-            @click.exact="onClick(tab.id, $event)"
             class="flex h-14 flex-col items-center justify-center gap-1 text-[11px] outline-offset-[-3px] sm:h-12 sm:flex-row sm:border-b-2 sm:px-4 sm:text-sm"
             :class="tab.id === current
               ? 'font-semibold text-[var(--series)] sm:border-[var(--series)] sm:text-[var(--ink)]'
@@ -33,7 +32,6 @@ export default {
   props: {
     current: { type: String as PropType<TabId>, required: true },
   },
-  emits: ['home'],
   data: () => ({
     tabs,
     icons: {
@@ -43,14 +41,6 @@ export default {
       body: 'M12 3.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7M5 20.5c0-4 3-6.5 7-6.5s7 2.5 7 6.5',
     } satisfies Record<TabId, string>,
   }),
-  methods: {
-    hashFor,
-    /** Tapping Home on Home goes back up, past a long history, and keeps the history that's open */
-    onClick(tab: TabId, event: MouseEvent) {
-      if (tab !== 'home' || this.current !== 'home') return;
-      event.preventDefault();
-      this.$emit('home');
-    },
-  },
+  methods: { hashFor },
 };
 </script>

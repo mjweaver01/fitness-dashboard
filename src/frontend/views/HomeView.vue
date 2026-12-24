@@ -1,7 +1,7 @@
 <template>
-  <!-- The cards are sized so a phone's first screen holds them all and the start of the history. Each links to its details. -->
-  <div class="grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-6">
-    <section class="tile col-span-2 lg:col-span-4">
+  <!-- Sized to fit a phone screen without scrolling. Each card links to its details, and each day in the chart to its workout. -->
+  <div class="grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-4">
+    <section class="tile col-span-2">
       <div class="flex items-baseline justify-between gap-3">
         <h2 class="label">Next workout</h2>
         <p v-if="next" class="text-xs text-[var(--ink-2)] sm:text-sm">
@@ -35,7 +35,7 @@
       </p>
     </section>
 
-    <section class="tile lg:col-span-2">
+    <section class="tile">
       <h2 class="label"><a :href="hashFor('body')" class="cover">Weight</a></h2>
       <template v-if="weight">
         <p class="figure">{{ weight.weight }} <span class="text-sm font-normal">lbs</span></p>
@@ -48,7 +48,7 @@
       <p v-else class="mt-1 text-sm text-[var(--ink-2)]">No weigh-ins yet.</p>
     </section>
 
-    <section class="tile lg:col-span-2">
+    <section class="tile">
       <h2 class="label"><a :href="latestPr ? prLink : hashFor('strength')" class="cover">Latest PR</a></h2>
       <template v-if="latestPr">
         <!-- "225 / 210 × 3", a single and a triple, needs smaller type on phones -->
@@ -59,44 +59,29 @@
       <p v-else class="mt-1 text-sm text-[var(--ink-2)]">No PRs logged yet.</p>
     </section>
 
-    <section class="tile col-span-2 lg:col-span-4">
-      <h2 class="label"><a :href="hashFor('strength')" class="cover">Main lift PRs</a></h2>
-      <dl v-if="mains.length" class="grid grid-cols-3 gap-3">
-        <div v-for="main in mains" :key="main.label" class="flex flex-col">
-          <dt class="order-2 text-sm">{{ main.label }}</dt>
-          <dd class="figure">{{ load(main.pr) }}</dd>
-          <dd class="order-3 text-xs text-[var(--ink-2)] sm:text-sm">{{ dayLabel(main.pr.date) }}</dd>
-        </div>
-      </dl>
-      <p v-else class="mt-1 text-sm text-[var(--ink-2)]">No PRs logged yet.</p>
-    </section>
-
-    <HistorySection class="col-span-2 lg:col-span-6" :dashboard="dashboard" :today="today" :section="section"
-      @update:section="$emit('update:section', $event)" />
+    <TrainingHeatmap class="col-span-2 max-sm:p-3! lg:col-span-4" :sessions="dashboard.sessions" hint="Pick a day to open it"
+      @select="openDay" />
   </div>
 </template>
 
 <script lang="ts">
 import type { PropType } from 'vue';
 import { addDays } from '../../shared/date';
-import type { Dashboard, PrHistoryEntry, PrRecord, Session, WeightEntry } from '../../types';
-import HistorySection from '../components/HistorySection.vue';
+import type { Dashboard, PrHistoryEntry, Session, WeightEntry } from '../../types';
+import TrainingHeatmap from '../components/TrainingHeatmap.vue';
 import WeightTrend from '../components/WeightTrend.vue';
-import { dayLabel, goalGap, load, relativeDate, times, weekdayDate, weightChange } from '../format';
-import { exerciseNames, mainLifts, targets, type Target } from '../lifts';
-import { hashFor, type HistoryId } from '../route';
+import { goalGap, relativeDate, times, weekdayDate, weightChange } from '../format';
+import { exerciseNames, targets, type Target } from '../lifts';
+import { hashFor } from '../route';
 
 export default {
   name: 'HomeView',
-  components: { HistorySection, WeightTrend },
+  components: { TrainingHeatmap, WeightTrend },
   props: {
     dashboard: { type: Object as PropType<Dashboard>, required: true },
     /** ISO day, passed in so a page left open overnight moves on */
     today: { type: String, required: true },
-    /** The history that's open */
-    section: { type: String as PropType<HistoryId>, required: true },
   },
-  emits: { 'update:section': (_section: HistoryId) => true },
   computed: {
     yesterday(): string {
       return addDays(this.today, -1);
@@ -132,9 +117,6 @@ export default {
     change() {
       return weightChange(this.dashboard.weights, this.dashboard.goal);
     },
-    mains(): { label: string; pr: PrRecord }[] {
-      return mainLifts(this.dashboard.prs);
-    },
     latestPr(): PrHistoryEntry | undefined {
       return this.dashboard.prHistory[0];
     },
@@ -144,7 +126,16 @@ export default {
       return this.dashboard.sessions.some(s => s.date === date) ? hashFor('workouts', date) : hashFor('strength');
     },
   },
-  methods: { dayLabel, goalGap, hashFor, load, relativeDate, times, weekdayDate },
+  methods: {
+    goalGap,
+    hashFor,
+    relativeDate,
+    times,
+    weekdayDate,
+    openDay(date: string) {
+      window.location.hash = hashFor('workouts', date);
+    },
+  },
 };
 </script>
 
