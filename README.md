@@ -12,8 +12,8 @@ bookmarks work. They sit at the bottom of the screen on phones and along the top
 
 - **Home** — the next workout's main lift and target, weight against the goal (from the Weight Log's
   `**Goal**` line), the latest PR, and the training heatmap, with each day opening its workout. Below them,
-  the full history: every logged workout with its Feel and PRs by month, every PR charted per lift, or every
-  weigh-in against the goal (`#/home/strength`, `#/home/body`)
+  the full history: every logged workout with its Feel and PRs by month, every PR charted per lift or all
+  lifts together, or every weigh-in against the goal (`#/home/strength`, `#/home/body`)
 - **Workouts** — week-by-week heatmap (max effort → dynamic → light, planned days dimmed) and a viewer for
   one session at a time: sets, weights, PRs, skipped exercises, Feel and notes. It opens on the latest
   finished workout; pick a day, or step with the buttons or ← / →

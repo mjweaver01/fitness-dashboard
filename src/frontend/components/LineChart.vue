@@ -2,7 +2,7 @@
   <div ref="frame" class="relative">
     <svg :viewBox="`0 0 ${width} ${height}`" class="w-full" role="img" :aria-label="label">
       <!-- gridlines + y ticks -->
-      <g v-for="tick in yTicks" :key="tick">
+      <g v-for="tick in yAxis.ticks" :key="tick">
         <line :x1="margin.l" :x2="width - margin.r" :y1="y(tick)" :y2="y(tick)" stroke="var(--grid)" stroke-width="1" />
         <text :x="margin.l - 8" :y="y(tick) + 3" text-anchor="end" class="fill-[var(--ink-muted)] text-[10px]">
           {{ tick }}
@@ -64,26 +64,7 @@
 
 <script lang="ts">
 import type { PropType } from 'vue';
-
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** Smallest first; the first that keeps the axis to nine labels wins */
-const TICK_STEPS = [5, 10, 20, 50, 100];
-
-export interface ChartPoint {
-  /** ISO day */
-  date: string;
-  value: number;
-  /** Ends of a logged range, drawn as a whisker */
-  min?: number;
-  max?: number;
-  /** Draws an open dot, for points that aren't quite like the others */
-  hollow?: boolean;
-  /** Tooltip: "187 lbs", "Dec 24", and any note */
-  title: string;
-  when: string;
-  notes: string;
-}
+import { linePath, monthTicks, yScale, type ChartPoint, type Mark } from '../chart';
 
 /** One series over time, with a crosshair tooltip */
 export default {
@@ -107,21 +88,11 @@ export default {
     times(): number[] {
       return this.points.map(p => new Date(p.date).getTime());
     },
-    yDomain(): { min: number; max: number; step: number } {
+    yAxis() {
       const values = this.points.flatMap(p => [p.min ?? p.value, p.max ?? p.value]);
-      if (this.goal !== undefined) values.push(this.goal);
-      const low = Math.min(...values) - 3;
-      const high = Math.max(...values) + 3;
-      const fit = (step: number) => ({ min: Math.floor(low / step) * step, max: Math.ceil(high / step) * step, step });
-      return TICK_STEPS.map(fit).find(d => (d.max - d.min) / d.step <= 8) ?? fit(200);
+      return yScale(this.goal === undefined ? values : [...values, this.goal]);
     },
-    yTicks(): number[] {
-      const { min, max, step } = this.yDomain;
-      const ticks = [];
-      for (let v = min; v <= max; v += step) ticks.push(v);
-      return ticks;
-    },
-    marks(): { x: number; y: number; point: ChartPoint }[] {
+    marks(): Mark[] {
       return this.points.map((point, i) => ({
         x: this.x(this.times[i] ?? 0),
         y: this.y(point.value),
@@ -135,28 +106,24 @@ export default {
       return this.hoverIndex === null ? null : (this.marks[this.hoverIndex] ?? null);
     },
     linePath(): string {
-      return this.marks.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+      return linePath(this.marks);
     },
+    /** One wash per unbroken stretch of line */
     areaPath(): string {
-      const first = this.marks[0];
-      const last = this.last;
-      if (!first || !last) return '';
       const base = this.height - this.margin.b;
-      return `${this.linePath} L${last.x},${base} L${first.x},${base} Z`;
+      const runs: Mark[][] = [];
+      for (const mark of this.marks) {
+        if (mark.point.gap || !runs.length) runs.push([]);
+        runs[runs.length - 1]!.push(mark);
+      }
+      return runs
+        .map(run => `M${run[0]!.x},${base} ${run.map(m => `L${m.x},${m.y}`).join(' ')} L${run[run.length - 1]!.x},${base} Z`)
+        .join(' ');
     },
     xTicks(): { x: number; label: string }[] {
       const [start, end] = [this.times[0], this.times[this.times.length - 1]];
       if (start === undefined || end === undefined) return [];
-      const ticks = [];
-      const every = this.width < 480 ? 2 : 1;
-      const cursor = new Date(start);
-      cursor.setDate(1);
-      cursor.setMonth(cursor.getMonth() + 1);
-      while (cursor.getTime() <= end) {
-        ticks.push({ x: this.x(cursor.getTime()), label: MONTH_NAMES[cursor.getMonth()] ?? '' });
-        cursor.setMonth(cursor.getMonth() + every);
-      }
-      return ticks;
+      return monthTicks(start, end, this.width < 480 ? 2 : 1).map(t => ({ x: this.x(t.time), label: t.label }));
     },
     tooltipStyle(): Record<string, string> {
       if (!this.hovered) return {};
@@ -186,7 +153,7 @@ export default {
       return this.margin.l + ((time - start) / span) * (this.width - this.margin.l - this.margin.r);
     },
     y(value: number): number {
-      const { min, max } = this.yDomain;
+      const { min, max } = this.yAxis;
       const inner = this.height - this.margin.t - this.margin.b;
       return this.margin.t + (1 - (value - min) / (max - min)) * inner;
     },

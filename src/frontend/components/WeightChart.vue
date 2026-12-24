@@ -35,7 +35,8 @@
 import type { PropType } from 'vue';
 import type { WeightEntry } from '../../types';
 import { dayLabel, goalGap } from '../format';
-import LineChart, { type ChartPoint } from './LineChart.vue';
+import type { ChartPoint } from '../chart';
+import LineChart from './LineChart.vue';
 
 export default {
   name: 'WeightChart',

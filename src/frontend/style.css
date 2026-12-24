@@ -13,6 +13,8 @@
 
   --series: #2a78d6; /* weight line, PR bars */
   --series-wash: rgba(42, 120, 214, 0.1);
+  --series-2: #f47230; /* box squat and deadlift, beside bench in --series */
+  --series-3: #00b894;
   --heat-me: #1c5cab; /* ordinal ramp: heaviest → lightest work */
   --heat-de: #3987e5;
   --heat-light: #86b6ef;
@@ -32,6 +34,8 @@
 
     --series: #3987e5;
     --series-wash: rgba(57, 135, 229, 0.12);
+    --series-2: #e76624;
+    --series-3: #00a888;
     --heat-me: #9ec5f4; /* on dark, more intense = lighter */
     --heat-de: #5598e7;
     --heat-light: #184f95;

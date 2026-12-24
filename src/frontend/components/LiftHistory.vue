@@ -4,12 +4,9 @@
     <template v-else>
       <ChipRow :chips="lifts" :selected="lift" label="Lift" @select="lift = $event" />
 
-      <template v-if="points.length > 1">
-        <LineChart class="mt-4" :points="points" :label="`${lift} PRs over time`" />
-        <p v-if="points.some(p => p.hollow) && points.some(p => !p.hollow)" class="mt-1 text-xs text-[var(--ink-muted)]">
-          Open dots are sets of 2 or more reps, filled dots are singles.
-        </p>
-      </template>
+      <AllLiftsChart v-if="lift === 'all'" class="mt-4" :history="history" />
+      <LineChart v-else-if="points.length > 1" class="mt-4" :points="points" :label="`${lift} PRs over time`" />
+      <p v-if="dotNote" class="mt-1 text-xs text-[var(--ink-muted)]">{{ dotNote }}</p>
 
       <p class="mt-4 mb-2 text-sm text-[var(--ink-2)]">{{ summary }}</p>
       <PrTable :prs="shown" :one-lift="lift !== 'all'" />
@@ -19,12 +16,13 @@
 
 <script lang="ts">
 import type { PropType } from 'vue';
-import { parseLoad } from '../../parsers/markdown';
 import type { PrHistoryEntry } from '../../types';
-import { dayLabel, times } from '../format';
-import { MAINS } from '../lifts';
+import type { ChartPoint } from '../chart';
+import { dayLabel } from '../format';
+import { MAINS, prPoints, shortLift } from '../lifts';
+import AllLiftsChart from './AllLiftsChart.vue';
 import ChipRow, { type Chip } from './ChipRow.vue';
-import LineChart, { type ChartPoint } from './LineChart.vue';
+import LineChart from './LineChart.vue';
 import PrTable from './PrTable.vue';
 
 const ALL = 'all';
@@ -32,7 +30,7 @@ const ALL = 'all';
 /** Every logged PR, one lift at a time or all together */
 export default {
   name: 'LiftHistory',
-  components: { ChipRow, LineChart, PrTable },
+  components: { AllLiftsChart, ChipRow, LineChart, PrTable },
   props: {
     /** Newest first */
     history: { type: Array as PropType<PrHistoryEntry[]>, required: true },
@@ -50,21 +48,21 @@ export default {
       return [
         ...mains.map(m => ({ id: m.lift, label: m.label })),
         { id: ALL, label: 'All lifts' },
-        ...others.map(name => ({ id: name, label: name.replace(/\s*\(.*\)/, '') })),
+        ...others.map(name => ({ id: name, label: shortLift(name) })),
       ];
     },
     shown(): PrHistoryEntry[] {
       return this.lift === ALL ? this.history : this.history.filter(pr => pr.lift === this.lift);
     },
     points(): ChartPoint[] {
-      if (this.lift === ALL) return [];
-      return [...this.shown].reverse().map(pr => {
-        const { weight, reps = 1 } = parseLoad(pr.load)!; // the parser keeps only rows with a number
-        return {
-          date: pr.date, value: weight, hollow: reps > 1,
-          title: times(pr.load), when: dayLabel(pr.date), notes: pr.notes,
-        };
-      });
+      return this.lift === ALL ? [] : prPoints(this.shown);
+    },
+    /** Explains the open dots, and the break in the line, wherever they show up */
+    dotNote(): string {
+      const points = this.lift === ALL ? this.lifts.flatMap(({ id }) => prPoints(this.history.filter(pr => pr.lift === id))) : this.points;
+      if (points.length < 2 || !points.some(p => p.hollow) || points.every(p => p.hollow)) return '';
+      const dots = 'Open dots are sets of 2 or more reps, filled dots are singles.';
+      return points.some(p => p.gap) ? `${dots} A lighter set after a heavier single isn't a drop, so no line joins them.` : dots;
     },
     summary(): string {
       const count = this.shown.length;

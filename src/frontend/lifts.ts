@@ -1,5 +1,7 @@
-import type { PrRecord, Session } from '../types';
-import { times } from './format';
+import { parseLoad } from '../parsers/markdown';
+import type { PrHistoryEntry, PrRecord, Session } from '../types';
+import type { ChartPoint } from './chart';
+import { dayLabel, times } from './format';
 
 export const MAINS = [
   { label: 'Bench', lift: 'Bench Press' },
@@ -12,6 +14,23 @@ export function mainLifts(prs: PrRecord[]): { label: string; pr: PrRecord }[] {
   return MAINS.flatMap(({ label, lift }) => {
     const pr = prs.find(p => p.lift === lift);
     return pr ? [{ label, pr }] : [];
+  });
+}
+
+/** "Overhead Press (strict)" → "Overhead Press" */
+export const shortLift = (name: string) => name.replace(/\s*\(.*\)/, '');
+
+/**
+ * One lift's PRs as chart points, oldest first. Every row is a PR, so a lower number than
+ * the one before means more reps (130 × 3 after a 135 single), never a weaker lift.
+ */
+export function prPoints(newestFirst: PrHistoryEntry[]): ChartPoint[] {
+  let before = 0;
+  return [...newestFirst].reverse().map(pr => {
+    const { weight, reps = 1 } = parseLoad(pr.load)!; // the parser keeps only rows with a number
+    const gap = weight < before;
+    before = weight;
+    return { date: pr.date, value: weight, hollow: reps > 1, gap, title: times(pr.load), when: dayLabel(pr.date), notes: pr.notes };
   });
 }
 
