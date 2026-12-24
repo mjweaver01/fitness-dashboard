@@ -34,6 +34,7 @@
 import type { PropType } from 'vue';
 import type { PrRecord } from '../../types';
 import { dayLabel, load } from '../format';
+import { mainLifts } from '../lifts';
 import StatTile from './StatTile.vue';
 
 /** First match wins, so "Overhead Press" is tested before the other presses. */
@@ -46,12 +47,6 @@ const GROUPS: { name: string; test: RegExp; main?: string }[] = [
 ];
 const ORDER = ['Bench', 'Squat', 'Deadlift', 'Overhead', 'Other'];
 
-const MAINS = [
-  { label: 'Bench', lift: 'Bench Press' },
-  { label: 'Box squat', lift: 'Box Squat' },
-  { label: 'Deadlift', lift: 'Conventional Deadlift' },
-];
-
 export default {
   name: 'CurrentPrs',
   components: { StatTile },
@@ -60,10 +55,7 @@ export default {
   },
   computed: {
     mains(): { label: string; pr: PrRecord }[] {
-      return MAINS.flatMap(({ label, lift }) => {
-        const pr = this.prs.find(p => p.lift === lift);
-        return pr ? [{ label, pr }] : [];
-      });
+      return mainLifts(this.prs);
     },
     /** Everything but the main lifts, heaviest first, with the main lift's weight to compare against */
     groups(): { name: string; prs: PrRecord[]; main: number }[] {

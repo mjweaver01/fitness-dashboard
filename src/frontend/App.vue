@@ -3,14 +3,15 @@
     <TabNav :current="route.tab" />
 
     <!-- the bottom padding keeps the last card clear of the phone tab bar -->
-    <main class="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:p-6">
-      <h1 class="mb-4 text-2xl font-semibold">{{ title }}</h1>
+    <main class="mx-auto w-full max-w-5xl px-4 pt-2.5 pb-[calc(4rem+env(safe-area-inset-bottom))] sm:p-6">
+      <!-- Home saves the line on phones, where the tab bar already says it -->
+      <h1 class="mb-4 text-2xl font-semibold" :class="{ 'max-sm:sr-only': route.tab === 'home' }">{{ title }}</h1>
 
       <p v-if="error" class="card text-sm">{{ error }}</p>
       <p v-else-if="!dashboard" class="text-sm text-[var(--ink-muted)]">Loading…</p>
 
       <template v-else>
-        <TodayView v-if="route.tab === 'today'" :dashboard="dashboard" :today="today" />
+        <HomeView v-if="route.tab === 'home'" :dashboard="dashboard" :today="today" />
         <WorkoutsView v-else-if="route.tab === 'workouts'" :sessions="dashboard.sessions" :date="workoutDate"
           @update:date="openWorkout" />
         <StrengthView v-else-if="route.tab === 'strength'" :dashboard="dashboard" />
@@ -28,8 +29,8 @@ import { loadDashboard } from './loadDashboard';
 import { hashFor, parseHash, tabs } from './route';
 import { latestWorkout } from './sessionType';
 import BodyView from './views/BodyView.vue';
+import HomeView from './views/HomeView.vue';
 import StrengthView from './views/StrengthView.vue';
-import TodayView from './views/TodayView.vue';
 import WorkoutsView from './views/WorkoutsView.vue';
 
 /** Coming back to a page older than this fetches the logs again */
@@ -37,7 +38,7 @@ const STALE_MS = 5 * 60_000;
 
 export default {
   name: 'App',
-  components: { TabNav, TodayView, WorkoutsView, StrengthView, BodyView },
+  components: { TabNav, HomeView, WorkoutsView, StrengthView, BodyView },
   data: () => ({
     dashboard: null as Dashboard | null,
     error: '',
@@ -92,7 +93,12 @@ export default {
     onHashChange() {
       const before = this.route.tab;
       this.route = parseHash(window.location.hash);
-      if (this.route.tab !== before) this.$nextTick(() => window.scrollTo(0, 0));
+      if (this.route.tab === before) return;
+      this.$nextTick(() => {
+        window.scrollTo(0, 0);
+        // A link to one day, like Home's next workout, lands on that day rather than the heatmap above it
+        if (this.route.date) document.getElementById('workout')?.scrollIntoView();
+      });
     },
     /** Flipping days updates the address in place, so Back leaves the tab instead of replaying days. */
     openWorkout(date: string) {

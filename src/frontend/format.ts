@@ -36,6 +36,11 @@ export function load(pr: { weight: number; reps?: number }): string {
   return pr.reps ? `${pr.weight} × ${pr.reps}` : `${pr.weight}`;
 }
 
+/** "225 / 210x3" → "225 / 210 × 3" */
+export function times(text: string): string {
+  return text.replace(/(?<=\d)\s*x\s*(?=\d)/g, ' × ');
+}
+
 /** 187 against 175 → "12 lbs above your 175 goal" */
 export function goalGap(weight: number, goal: number): string {
   const gap = Math.round((weight - goal) * 10) / 10;

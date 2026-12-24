@@ -7,11 +7,12 @@ the dashboard on refresh. No database, no sync.
 
 ## Views
 
-Four tabs, each with its own address (`#/today`, `#/workouts/2026-12-22`, …) so refresh, Back and
+Four tabs, each with its own address (`#/home`, `#/workouts/2026-12-22`, …) so refresh, Back and
 bookmarks work. They sit at the bottom of the screen on phones and along the top elsewhere.
 
-- **Today** — the next planned workout with its sets and weights, the last finished one, and current
-  weight against the goal (the target comes from the Weight Log's `**Goal**` line)
+- **Home** — the numbers that matter on one phone screen, each card linking to its details: the next
+  workout's main lift and target, weight against the goal (from the Weight Log's `**Goal**` line), the
+  latest PR, the three main lifts, this week's training days, and the last workout with its Feel
 - **Workouts** — week-by-week heatmap (max effort → dynamic → light, planned days dimmed) and a viewer for
   one session at a time: sets, weights, PRs, skipped exercises, Feel and notes. It opens on the latest
   finished workout; pick a day, or step with the buttons or ← / →
@@ -63,12 +64,12 @@ src/
 
 | File | Feeds |
 |------|-------|
-| `Progress/Weight Log.md` | Weight chart, goal line, milestones, weight on Today |
+| `Progress/Weight Log.md` | Weight chart, goal line, milestones, weight on Home |
 | `Progress/PR Log.md` | Main PRs, other lifts, PR history |
 | `Progress/Measurements.md` | Measurements table |
 | `Progress/Accessory Working Weights.md` | Working weights, DE wave, logged actuals |
 | `Progress/Injury & Pain Log.md` | Standing cautions, incidents |
-| `Workouts/Workout Log.md` | Today, training heatmap, workout viewer |
+| `Workouts/Workout Log.md` | Home, training heatmap, workout viewer |
 | `Meals/Meal Log.md` | Meals table |
 
 `Fitness/Personal/` is gitignored in the vault and deliberately not read.

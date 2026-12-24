@@ -25,15 +25,14 @@
       </table>
     </template>
 
-    <component :is="foldNotes ? 'details' : 'div'" v-if="blocks.notes.length" :key="session.date" class="mt-5">
-      <summary v-if="foldNotes" class="cursor-pointer py-1 text-xs text-[var(--ink-muted)]">Notes for this workout</summary>
-      <h3 v-else class="text-xs font-medium tracking-wide text-[var(--ink-2)] uppercase">Notes</h3>
+    <div v-if="blocks.notes.length" class="mt-5">
+      <h3 class="text-xs font-medium tracking-wide text-[var(--ink-2)] uppercase">Notes</h3>
       <template v-for="(block, i) in blocks.notes" :key="i">
         <p v-if="block.kind === 'text'" class="mt-2 max-w-prose text-sm text-[var(--ink-2)]">
           <InlineMarkdown :text="block.text" />
         </p>
       </template>
-    </component>
+    </div>
   </div>
 </template>
 
@@ -47,8 +46,6 @@ export default {
   components: { InlineMarkdown },
   props: {
     session: { type: Object as PropType<Session>, required: true },
-    /** Tuck the notes behind a toggle, leaving just what to lift */
-    foldNotes: { type: Boolean, default: false },
   },
   computed: {
     /** What was lifted comes first; the notes above it in the log move below. */

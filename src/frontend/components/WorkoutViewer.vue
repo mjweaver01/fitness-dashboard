@@ -1,5 +1,5 @@
 <template>
-  <div class="card scroll-mt-4 sm:scroll-mt-20">
+  <div id="workout" class="card scroll-mt-4 sm:scroll-mt-20">
     <p v-if="!session" class="text-sm text-[var(--ink-muted)]">No workouts logged yet.</p>
 
     <template v-else>

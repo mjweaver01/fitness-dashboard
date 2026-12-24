@@ -3,7 +3,7 @@
  * GitHub Pages, which has no server-side routing: "#/strength", "#/workouts/2026-12-22".
  */
 export const tabs = [
-  { id: 'today', label: 'Today' },
+  { id: 'home', label: 'Home' },
   { id: 'workouts', label: 'Workouts' },
   { id: 'strength', label: 'Strength' },
   { id: 'body', label: 'Body' },
@@ -17,10 +17,10 @@ export interface Route {
   date?: string;
 }
 
-/** Anything unrecognised opens Today. */
+/** Anything unrecognised opens Home, and so does "#/today", its address before it was Home. */
 export function parseHash(hash: string): Route {
   const [, name, date] = hash.match(/^#\/?([a-z]+)(?:\/(\d{4}-\d{2}-\d{2}))?\/?$/) ?? [];
-  const tab = tabs.find(t => t.id === name)?.id ?? 'today';
+  const tab = tabs.find(t => t.id === name)?.id ?? 'home';
   return tab === 'workouts' && date ? { tab, date } : { tab };
 }
 

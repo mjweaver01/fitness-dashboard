@@ -34,7 +34,7 @@
 <script lang="ts">
 import type { PropType } from 'vue';
 import type { PrHistoryEntry } from '../../types';
-import { dayLabel } from '../format';
+import { dayLabel, times } from '../format';
 
 export default {
   name: 'PrHistory',
@@ -47,12 +47,6 @@ export default {
       return this.expanded ? this.history : this.history.slice(0, this.limit);
     },
   },
-  methods: {
-    dayLabel,
-    /** "225 / 210x3" → "225 / 210 × 3" */
-    times(load: string): string {
-      return load.replace(/(\d)\s*x\s*(\d)/g, '$1 × $2');
-    },
-  },
+  methods: { dayLabel, times },
 };
 </script>
