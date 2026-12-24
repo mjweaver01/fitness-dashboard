@@ -12,7 +12,23 @@ function parseWeight(text: string): Pick<WeightEntry, 'weight' | 'min' | 'max'> 
   return { weight: first };
 }
 
+/** Used only when the log has no readable goal line */
+const FALLBACK_GOAL = 175;
+
+/**
+ * Target from the log's goal line, e.g. "**Goal (since 2026-12-24):** get to **175 lbs**, …".
+ * The line also mentions older weights, so the bolded figure wins, then the first "N lbs".
+ */
+function parseGoal(md: string): number {
+  const line = md.split('\n').find(l => /^\*\*Goal\b/.test(l)) ?? '';
+  const match =
+    line.match(/\*\*~?(\d+(?:\.\d+)?)\s*lbs\b/) ??
+    line.match(/(\d+(?:\.\d+)?)\s*lbs\b/);
+  return match?.[1] ? Number(match[1]) : FALLBACK_GOAL;
+}
+
 export function parseWeightLog(md: string): {
+  goal: number;
   weights: WeightEntry[];
   milestones: Milestone[];
 } {
@@ -42,5 +58,5 @@ export function parseWeightLog(md: string): {
   }
 
   weights.sort((a, b) => a.date.localeCompare(b.date));
-  return { weights, milestones };
+  return { goal: parseGoal(md), weights, milestones };
 }

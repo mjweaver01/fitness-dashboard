@@ -8,7 +8,7 @@ the dashboard on refresh. No database, no sync.
 ## Views
 
 - **KPI row** — current weight (+delta vs the June baseline) and the three main-lift PRs
-- **Weight** — trend line with logged-range whiskers, 170 lbs goal line, and a table view
+- **Weight** — trend line with logged-range whiskers, goal line (read from the Weight Log's `**Goal**` line), and a table view
 - **Current PRs** — bar comparison from the PR Log's standing table
 - **Training** — week-by-week heatmap (max effort → dynamic → light, `(Planned)` entries dimmed)
 - **PR history** — every logged main-lift PR, newest first (collapsed to the last 8)
@@ -62,7 +62,7 @@ src/
 
 | File | Feeds |
 |------|-------|
-| `Progress/Weight Log.md` | Weight chart, milestones, weight KPI |
+| `Progress/Weight Log.md` | Weight chart, goal line, milestones, weight KPI |
 | `Progress/PR Log.md` | Current PRs bars, PR tiles, PR history |
 | `Progress/Measurements.md` | Measurements table |
 | `Progress/Accessory Working Weights.md` | Working weights, DE wave, logged actuals |

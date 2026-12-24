@@ -127,6 +127,8 @@ export interface MealDay {
 }
 
 export interface Dashboard {
+  /** Target bodyweight in lbs, from the Weight Log's goal line */
+  goal: number;
   weights: WeightEntry[];
   milestones: Milestone[];
   sessions: Session[];

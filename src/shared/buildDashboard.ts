@@ -27,12 +27,13 @@ export async function buildDashboard(read: (rel: string) => Promise<string>): Pr
     VAULT_FILES.map(read),
   );
 
-  const { weights, milestones } = parseWeightLog(weightMd!);
+  const { goal, weights, milestones } = parseWeightLog(weightMd!);
   const { prs, history } = parsePrLog(prMd!);
   const { workingWeights, speedWork, focus, actuals } = parseAccessoryWeights(accessoryMd!);
   const { cautions, incidents } = parseInjuryLog(injuryMd!);
 
   return {
+    goal,
     weights,
     milestones,
     sessions: parseWorkoutLog(workoutMd!),

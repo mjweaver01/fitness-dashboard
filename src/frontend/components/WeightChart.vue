@@ -1,7 +1,7 @@
 <template>
   <div class="card">
     <h2 class="font-semibold">Weight</h2>
-    <p class="text-sm text-[var(--ink-2)]">Bulk progress toward {{ goal }} lbs lean</p>
+    <p class="text-sm text-[var(--ink-2)]">Progress toward {{ goal }} lbs</p>
 
     <div class="relative mt-4">
       <svg :viewBox="`0 0 ${width} ${height}`" class="w-full" role="img" aria-label="Weight over time">
@@ -95,7 +95,7 @@ export default {
   name: 'WeightChart',
   props: {
     entries: { type: Array as PropType<WeightEntry[]>, required: true },
-    goal: { type: Number, default: 170 },
+    goal: { type: Number, required: true },
   },
   data: () => ({
     width: 640,
@@ -110,7 +110,7 @@ export default {
     yDomain(): { min: number; max: number } {
       const values = this.entries.flatMap(e => [e.min ?? e.weight, e.max ?? e.weight]);
       return {
-        min: Math.floor((Math.min(...values) - 3) / 5) * 5,
+        min: Math.floor((Math.min(...values, this.goal) - 3) / 5) * 5,
         max: Math.ceil((Math.max(...values, this.goal) + 3) / 5) * 5,
       };
     },

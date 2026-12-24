@@ -16,7 +16,7 @@
       </section>
 
       <section class="grid gap-6 lg:grid-cols-3">
-        <WeightChart class="lg:col-span-2" :entries="dashboard.weights" />
+        <WeightChart class="lg:col-span-2" :entries="dashboard.weights" :goal="dashboard.goal" />
         <PrBars :prs="dashboard.prs" />
       </section>
 
@@ -68,7 +68,7 @@ export default {
     latest() {
       return this.dashboard?.weights[this.dashboard.weights.length - 1] ?? null;
     },
-    /** First weigh-in of the bulk (June 2026 baseline) */
+    /** First weigh-in after training restarted (June 2026 baseline) */
     baseline() {
       return this.dashboard?.weights.find(w => w.date >= '2026-06-01') ?? null;
     },
