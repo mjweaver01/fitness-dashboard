@@ -1,5 +1,19 @@
-import type { Session } from '../types';
+import type { PrRecord, Session } from '../types';
 import { times } from './format';
+
+export const MAINS = [
+  { label: 'Bench', lift: 'Bench Press' },
+  { label: 'Box squat', lift: 'Box Squat' },
+  { label: 'Deadlift', lift: 'Conventional Deadlift' },
+];
+
+/** The current PRs of the three main lifts */
+export function mainLifts(prs: PrRecord[]): { label: string; pr: PrRecord }[] {
+  return MAINS.flatMap(({ label, lift }) => {
+    const pr = prs.find(p => p.lift === lift);
+    return pr ? [{ label, pr }] : [];
+  });
+}
 
 export interface Target {
   lift: string;

@@ -87,6 +87,8 @@ export default {
     sessions: { type: Array as PropType<Session[]>, required: true },
     /** Day open in the workout viewer */
     selected: { type: String, default: '' },
+    /** With no day open, the day to have in view at first; the newest week without one */
+    startAt: { type: String, default: '' },
     /** What picking a day does */
     hint: { type: String, required: true },
   },
@@ -147,12 +149,12 @@ export default {
     select(cell: Cell) {
       if (cell.session) this.$emit('select', cell.date);
     },
-    /** Keep the open day in view on narrow screens, or the newest week with none open. Sideways only. */
+    /** Keep the open day in view on narrow screens, or where to start with none open. Sideways only. */
     revealSelected() {
       const scroller = this.$refs.scroller as HTMLElement | undefined;
       if (!scroller) return;
       if (!this.selected) scroller.scrollLeft = scroller.scrollWidth;
-      const cell = scroller.querySelector(`[data-date="${this.selected}"]`);
+      const cell = scroller.querySelector(`[data-date="${this.selected || this.startAt}"]`);
       if (!cell) return;
       const box = scroller.getBoundingClientRect();
       const { left, right } = cell.getBoundingClientRect();

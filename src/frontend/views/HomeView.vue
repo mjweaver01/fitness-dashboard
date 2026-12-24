@@ -1,5 +1,5 @@
 <template>
-  <!-- Sized to fit a phone screen without scrolling. Each card links to its details, and each day in the chart to its workout. -->
+  <!-- The cards and chart are sized to fill a phone's first screen, with the full history below. -->
   <div class="grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-4">
     <section class="tile col-span-2">
       <div class="flex items-baseline justify-between gap-3">
@@ -60,7 +60,10 @@
     </section>
 
     <TrainingHeatmap class="col-span-2 max-sm:p-3! lg:col-span-4" :sessions="dashboard.sessions" hint="Pick a day to open it"
-      @select="openDay" />
+      :start-at="openedDay" @select="openDay" />
+
+    <HistorySection class="col-span-2 lg:col-span-4" :dashboard="dashboard" :today="today" :section="section"
+      @update:section="$emit('update:section', $event)" />
   </div>
 </template>
 
@@ -68,20 +71,28 @@
 import type { PropType } from 'vue';
 import { addDays } from '../../shared/date';
 import type { Dashboard, PrHistoryEntry, Session, WeightEntry } from '../../types';
+import HistorySection from '../components/HistorySection.vue';
 import TrainingHeatmap from '../components/TrainingHeatmap.vue';
 import WeightTrend from '../components/WeightTrend.vue';
 import { goalGap, relativeDate, times, weekdayDate, weightChange } from '../format';
 import { exerciseNames, targets, type Target } from '../lifts';
-import { hashFor } from '../route';
+import { hashFor, type HistoryId } from '../route';
 
 export default {
   name: 'HomeView',
-  components: { TrainingHeatmap, WeightTrend },
+  components: { HistorySection, TrainingHeatmap, WeightTrend },
   props: {
     dashboard: { type: Object as PropType<Dashboard>, required: true },
     /** ISO day, passed in so a page left open overnight moves on */
     today: { type: String, required: true },
+    /** The history that's open */
+    section: { type: String as PropType<HistoryId>, required: true },
   },
+  emits: { 'update:section': (_section: HistoryId) => true },
+  data: () => ({
+    /** Coming Back from a day picked in the chart, the chart is where it was */
+    openedDay: (window.history.state?.day ?? '') as string,
+  }),
   computed: {
     yesterday(): string {
       return addDays(this.today, -1);
@@ -133,6 +144,7 @@ export default {
     times,
     weekdayDate,
     openDay(date: string) {
+      window.history.replaceState({ ...window.history.state, day: date }, '');
       window.location.hash = hashFor('workouts', date);
     },
   },
