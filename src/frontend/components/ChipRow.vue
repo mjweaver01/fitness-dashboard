@@ -28,6 +28,12 @@ export default {
     label: { type: String, required: true },
   },
   emits: { select: (_id: string) => true },
+  /** A chip that starts out past the edge of a small phone slides just into view */
+  mounted() {
+    const row = this.$refs.row as HTMLElement;
+    const chip = row.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (chip) row.scrollLeft = Math.max(0, chip.offsetLeft - row.offsetLeft + chip.clientWidth + 8 - row.clientWidth);
+  },
   watch: {
     /** Keep the selected chip in view, sideways only */
     selected: {

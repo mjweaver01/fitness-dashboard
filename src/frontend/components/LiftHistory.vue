@@ -35,10 +35,7 @@ export default {
     /** Newest first */
     history: { type: Array as PropType<PrHistoryEntry[]>, required: true },
   },
-  data() {
-    const main = MAINS.find(m => this.history.some(pr => pr.lift === m.lift));
-    return { lift: main?.lift ?? ALL };
-  },
+  data: () => ({ lift: ALL }),
   computed: {
     /** The main lifts lead, then the rest with the latest PR first */
     lifts(): Chip[] {

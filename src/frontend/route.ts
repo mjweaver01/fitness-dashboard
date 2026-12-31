@@ -9,12 +9,15 @@ export const tabs = [
   { id: 'body', label: 'Body' },
 ] as const;
 
-/** The histories on Home: "#/home/strength". The first one is open by default. */
+/** The histories on Home, each with its own address: "#/home/body" */
 export const historyTabs = [
   { id: 'workouts', label: 'Workouts' },
   { id: 'strength', label: 'Strength' },
   { id: 'body', label: 'Body' },
 ] as const;
+
+/** What plain "#/home" opens */
+const DEFAULT_HISTORY = 'strength';
 
 export type TabId = (typeof tabs)[number]['id'];
 export type HistoryId = (typeof historyTabs)[number]['id'];
@@ -31,7 +34,7 @@ export interface Route {
 export function parseHash(hash: string): Route {
   const [, name, detail = ''] = hash.match(/^#\/?([a-z]+)(?:\/([\w-]+))?\/?$/) ?? [];
   const tab = tabs.find(t => t.id === name)?.id ?? 'home';
-  const history = (tab === 'home' && historyTabs.find(t => t.id === detail)?.id) || 'workouts';
+  const history = (tab === 'home' && historyTabs.find(t => t.id === detail)?.id) || DEFAULT_HISTORY;
   return tab === 'workouts' && /^\d{4}-\d{2}-\d{2}$/.test(detail) ? { tab, date: detail, history } : { tab, history };
 }
 
